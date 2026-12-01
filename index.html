@@ -221,7 +221,7 @@ footer{margin-top:8px}
   </footer>
 </main>
 
-<script type="application/json" id="seed">{"rates":[{"date":"2026-11-30","g24":12785,"g22":11719,"g18":9589},{"date":"2026-11-29","g24":12786,"g22":11720,"g18":9590,"usd_inr":92.94},{"date":"2026-11-28","g24":12786,"g22":11720,"g18":9590,"usd_inr":92.94},{"date":"2026-11-27","g24":12655,"g22":11600,"g18":9490},{"date":"2026-11-26","g24":12589,"g22":11540,"g18":9445,"usd_inr":92.2},{"date":"2026-11-25","g24":12458,"g22":11420,"g18":9345,"usd_inr":92.85},{"date":"2026-11-24","g24":12780,"g22":11715,"usd_inr":92.92},{"date":"2026-11-23","g24":12656,"g22":11600,"usd_inr":92.62},{"date":"2026-11-22","g24":12508,"g22":11465},{"date":"2026-11-21","g24":12508,"g22":11465},{"date":"2026-11-20","g24":12557,"g22":11510,"usd_inr":93.32},{"date":"2026-11-19","g24":13069,"g22":11980,"usd_inr":93.44},{"date":"2026-11-18","g24":13326,"g22":12215,"usd_inr":93.51},{"date":"2026-11-17","g24":13604,"g22":12470,"usd_inr":93.92}],"monthly":[{"ym":"2026-10","g22":13217},{"ym":"2026-09","g22":14285},{"ym":"2026-08","g22":14940},{"ym":"2026-07","g22":13741},{"ym":"2026-06","g22":14144},{"ym":"2026-05","g22":14007},{"ym":"2026-04","g22":14970},{"ym":"2026-03","g22":14936},{"ym":"2026-02","g22":14848},{"ym":"2026-01","g22":15020}],"note":"Chennai rates copied from GoodReturns, 17-30 Nov 2026. Monthly 22K from BankBazaar."}</script>
+<script type="application/json" id="seed">{"rates":[{"date":"2026-12-01","g24":12600,"g22":11550,"g18":9450,"usd_inr":92.4},{"date":"2026-11-30","g24":12785,"g22":11719,"g18":9589},{"date":"2026-11-29","g24":12786,"g22":11720,"g18":9590,"usd_inr":92.94},{"date":"2026-11-28","g24":12786,"g22":11720,"g18":9590,"usd_inr":92.94},{"date":"2026-11-27","g24":12655,"g22":11600,"g18":9490},{"date":"2026-11-26","g24":12589,"g22":11540,"g18":9445,"usd_inr":92.2},{"date":"2026-11-25","g24":12458,"g22":11420,"g18":9345,"usd_inr":92.85},{"date":"2026-11-24","g24":12780,"g22":11715,"usd_inr":92.92},{"date":"2026-11-23","g24":12656,"g22":11600,"usd_inr":92.62},{"date":"2026-11-22","g24":12508,"g22":11465},{"date":"2026-11-21","g24":12508,"g22":11465},{"date":"2026-11-20","g24":12557,"g22":11510,"usd_inr":93.32},{"date":"2026-11-19","g24":13069,"g22":11980,"usd_inr":93.44},{"date":"2026-11-18","g24":13326,"g22":12215,"usd_inr":93.51},{"date":"2026-11-17","g24":13604,"g22":12470,"usd_inr":93.92}],"monthly":[{"ym":"2026-10","g22":13217},{"ym":"2026-09","g22":14285},{"ym":"2026-08","g22":14940},{"ym":"2026-07","g22":13741},{"ym":"2026-06","g22":14144},{"ym":"2026-05","g22":14007},{"ym":"2026-04","g22":14970},{"ym":"2026-03","g22":14936},{"ym":"2026-02","g22":14848},{"ym":"2026-01","g22":15020}],"note":"Chennai rates from GoodReturns, 17 Nov - 1 Dec 2026. Monthly 22K from BankBazaar."}</script>
 <script>
 (function(){
   var API="https://xaus.com/api/v1";
@@ -266,7 +266,8 @@ footer{margin-top:8px}
       if(!c||!inr||!num(r.g24)) return;
       ratios.push(num(r.g24)/(c.c/OZ*inr));
     });
-    factor=median(ratios.slice(0,10));
+    // the newest official days matter most: Chennai's premium drifts, so use the last 3 saved days
+    factor=median(ratios.slice(0,3));
     if(factor){
       var errs=ratios.map(function(x){ return Math.abs(x/factor-1)*100; });
       fitErr=errs.reduce(function(a,b){return a+b;},0)/errs.length; fitN=errs.length;
@@ -312,7 +313,7 @@ footer{margin-top:8px}
   function renderHero(){
     var h=$("#hero"); clear(h);
     var r=latest();
-    h.appendChild(el("h2",null,r&&r.kind==="saved"?"22K gold · saved rate":"22K gold · estimated rate now"));
+    h.appendChild(el("h2",null,r&&r.kind==="saved"?"22K gold · official Chennai rate (GoodReturns)":"22K gold · estimated rate now"));
     if(!r){ h.appendChild(el("div","sub","Waiting for prices…")); return; }
     var line=el("div"); line.appendChild(el("span","big",(r.kind==="saved"?"₹":"≈ ₹")+fmt(r.g22))); line.appendChild(el("span","unit"," /gram"));
     var p=prevOf(r);
