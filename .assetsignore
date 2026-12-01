@@ -1,0 +1,11 @@
+src
+wrangler.jsonc
+*.md
+node_modules
+.git
+.gitignore
+.assetsignore
+package.json
+package-lock.json
+test
+.wrangler
