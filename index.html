@@ -119,7 +119,7 @@ footer{margin-top:8px}
     <section class="card">
       <h2>Last 10 days (₹ per gram)</h2>
       <div class="scroll"><table id="tbl"></table></div>
-      <p class="note">"est" = estimated from the world gold price. Other rows are the GoodReturns Chennai rate saved that day.</p>
+      <p class="note">"est" = estimated from the world gold price. Other rows are the GoodReturns Chennai rate, saved automatically each morning at about 9:35 and 10:35 AM IST.</p>
     </section>
 
 
@@ -252,7 +252,17 @@ footer{margin-top:8px}
 
   var seed={rates:[],monthly:[]};
   try{ seed=JSON.parse($("#seed").textContent); }catch(e){}
-  var saved={}; seed.rates.forEach(function(r){ saved[r.date]=r; });
+  var saved={};
+  function indexSaved(){ saved={}; seed.rates.forEach(function(r){ saved[r.date]=r; }); }
+  indexSaved();
+  // official rates saved each morning by the site's daily job (newer than the built-in list)
+  function mergeRates(list){
+    if(!Array.isArray(list)) return;
+    var byDate={}; seed.rates.forEach(function(r){ byDate[r.date]=r; });
+    list.forEach(function(r){ if(r&&typeof r.date==="string"&&num(r.g22)!==null){ byDate[r.date]=r; } });
+    seed.rates=Object.keys(byDate).map(function(k){return byDate[k];}).sort(function(a,b){return a.date<b.date?1:-1;});
+    indexSaved();
+  }
 
   var spot=null, hist=null, factor=null, fitErr=null, fitN=0, series=[];
 
@@ -432,10 +442,10 @@ footer{margin-top:8px}
       var act=C.g22-P.g22; if(Math.abs(t)>=0.3){ n++; if((t>0&&act>0)||(t<0&&act<0)) hit++; }
     }
     var mae=errs.length?errs.reduce(function(x,y){return x+y;},0)/errs.length:0.5, band=Math.max(mae,0.15);
-    var p22=base.g22*(1+tot/100), p24=(num(base.g24)!==null?num(base.g24):base.g22/K22)*(1+tot/100);
+    var p22=base.g22*(1+tot/100);
     var fb=el("div","res"); fb.style.marginTop="8px"; fb.style.background="var(--card)";
     fb.appendChild(el("div",null,"Forecast for the next official rate (from "+niceDate(base.date)+" GoodReturns rate ₹"+fmt(base.g22)+")"));
-    var fl=el("div"); fl.appendChild(el("b",null,"22K ₹"+fmt(p22)+"  ·  24K ₹"+fmt(p24))); fb.appendChild(fl);
+    var fl=el("div"); fl.appendChild(el("b",null,"22K ₹"+fmt(p22)+" per gram")); fb.appendChild(fl);
     fb.appendChild(el("div","note","Likely range 22K ₹"+fmt(p22*(1-band/100))+" to ₹"+fmt(p22*(1+band/100))+" (± "+band.toFixed(2)+"%, from "+(errs.length?errs.length+" saved days":"a default band")+")."));
     box.appendChild(fb);
     if(last){
@@ -481,6 +491,10 @@ footer{margin-top:8px}
       spot=d; store("gt_spot",d);
     }).catch(function(){ if(!spot){ var c=load("gt_spot"); if(c){ spot=c; spot.stale=true; } } });
   }
+  function loadSaved(){
+    return getJSON("/api/rates").then(function(d){ if(d&&d.rates){ mergeRates(d.rates); store("gt_saved",d.rates); } })
+      .catch(function(){ var c=load("gt_saved"); if(c) mergeRates(c); });
+  }
   function loadHist(){
     return getJSON(API+"/history?days=90").then(function(d){
       if(!d||!d.points||!d.points.length) throw new Error("no points");
@@ -489,7 +503,7 @@ footer{margin-top:8px}
   }
 
   renderAll();
-  Promise.all([loadSpot(),loadHist()]).then(function(){ calibrate(); renderAll(); });
+  Promise.all([loadSpot(),loadHist(),loadSaved()]).then(function(){ calibrate(); renderAll(); });
   setInterval(function(){ if(document.hidden) return; loadSpot().then(function(){ calibrate(); renderAll(); }); },60000);
 })();
 </script>
