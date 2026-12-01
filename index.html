@@ -94,6 +94,23 @@ footer{margin-top:8px}
     </section>
 
     <section class="card span2">
+      <h2>Today's gold signal (formula-based, not advice)</h2>
+      <div class="res" id="sig">Waiting for data.</div>
+      <details><summary>How this is calculated</summary>
+        <p>Indian gold = world gold price (US$/oz ÷ 31.1035) × USD/INR × (1 + import duty + local premium). Duty and premium change rarely, so from one day to the next:</p>
+        <p><b>Expected change in Chennai gold % ≈ change in world gold % + change in USD/INR %</b></p>
+        <p>The forecast takes the last official GoodReturns Chennai rate and moves it by that expected change, using the live world gold price and live USD/INR rate against the readings on the day of that official rate.</p>
+        <p><b>Worked example (dummy numbers):</b> the last official 22K rate was ₹12,000 when world gold was US$4,000/oz and USD/INR was 90.00. Now gold is US$4,032 (+0.80%) and USD/INR is 90.18 (+0.20%), so the expected change is about +1.00% and the forecast is 12,000 × 1.0100 ≈ ₹12,120 per gram.</p>
+        <p><b>Likely range:</b> the ± band is the formula's average miss on the saved official days (at least ±0.15%).</p>
+        <p><b>Back-test:</b> for each pair of saved days, the page checks whether the formula predicted the right direction of the actual Chennai move (days with an expected move under 0.3% are skipped).</p>
+        <p>Limits: world gold history comes from the XAUS API (daily closes); USD/INR for past days is the saved value for that day. The real Chennai rate is fixed by jewellers each morning and can differ.</p>
+      </details>
+      <details><summary>How the estimated rate on this page works</summary>
+        <p>On days without a saved official rate, the page estimates it: world price in ₹ per gram × Chennai's premium over the world price, worked out from the last 3 saved official days. 22K = 24K × 0.916, 18K = 24K × 0.75. Always check the official rate (links below) before you buy.</p>
+      </details>
+    </section>
+
+    <section class="card span2">
       <h2>Gold price per gram, 8 g (sovereign), 10 g and 100 g</h2>
       <div class="scroll"><table id="pergram"></table></div>
       <p class="note" id="pgnote"></p>
@@ -105,16 +122,6 @@ footer{margin-top:8px}
       <p class="note">"est" = estimated from the world gold price. Other rows are the GoodReturns Chennai rate saved that day.</p>
     </section>
 
-    <section class="card">
-      <h2>Today's direction (formula-based, not advice)</h2>
-      <div class="res" id="sig">Waiting for live price.</div>
-      <details><summary>How the estimate works</summary>
-        <p>Gold trades worldwide in US dollars per troy ounce (31.1035 g). This page reads the live world price and the live USD/INR rate from the free XAUS gold API, which gives the pure-gold value in rupees per gram.</p>
-        <p>The Chennai shop rate sits above that value because of import duty and the local premium. The page works out that gap by comparing the world price with the GoodReturns Chennai rates saved for 17–30 Nov 2026, and applies it to today's live price:</p>
-        <p><b>Estimated Chennai 24K = world price in ₹ per gram × average gap</b>. 22K = 24K × 0.916, 18K = 24K × 0.75.</p>
-        <p>The real Chennai rate is fixed each morning by jewellers' associations, so it does not move minute by minute like this estimate. Always check the official rate (links below) before you buy.</p>
-      </details>
-    </section>
 
     <section class="card span2">
       <h2>What moves the price</h2>
@@ -397,16 +404,46 @@ footer{margin-top:8px}
     $("#fnote").textContent=factor?("Chennai premium over world price: "+((factor-1)*100).toFixed(1)+"%, worked out from "+fitN+" saved GoodReturns days (typical miss ±"+fitErr.toFixed(2)+"%)."):"";
   }
 
+  // world gold (US$/oz) and USD/INR "reading" for a saved official day
+  function readingFor(r){ var c=closeBefore(r.date), fx=num(r.usd_inr); if(!c||!fx) return null; return {w:c.c, fx:fx, wd:c.d}; }
+  function pct(a,b){ return (a/b-1)*100; }
+  function sgn(x,d){ return (x>=0?"+":"−")+Math.abs(x).toFixed(d===undefined?2:d); }
   function renderSignal(){
     var box=$("#sig"); clear(box);
-    var last=hist&&hist.points&&hist.points.length?hist.points[hist.points.length-1]:null;
-    if(!spot||!last){ box.textContent="Needs the live world price."; return; }
-    var pct=(num(spot.spot_usd_oz)/last.c-1)*100;
-    var v=pct>0.3?"World gold is UP since the last close – Chennai's next rate will likely be higher":pct<-0.3?"World gold is DOWN since the last close – Chennai's next rate will likely be lower":"World gold is about FLAT since the last close – expect little change";
-    var b=el("div"); b.appendChild(el("b",null,v)); box.appendChild(b);
-    box.appendChild(el("div",null,"US$"+fmt(last.c,2)+" (close "+niceDate(last.d)+") → US$"+fmt(spot.spot_usd_oz,2)+" now: "+(pct>=0?"+":"−")+Math.abs(pct).toFixed(2)+"%"));
-    var r=latest(); if(r){ box.appendChild(el("div",null,"About "+(pct>=0?"+":"−")+"₹"+fmt(Math.abs(r.g22*pct/100))+" per gram for 22K if the rupee holds steady.")); }
-    box.appendChild(el("div","note","Learning tool only. Check the official rate before buying."));
+    var off=seed.rates.filter(function(r){return num(r.g22)!==null;}).sort(function(a,b){return a.date<b.date?1:-1;});
+    var base=null, rb=null;
+    for(var i=0;i<off.length;i++){ var rr=readingFor(off[i]); if(rr){ base=off[i]; rb=rr; break; } }
+    if(!spot||!base){ box.textContent=spot?"Needs world gold history to compare with the last official rate.":"Waiting for the live world gold price and USD/INR."; return; }
+    var w=num(spot.spot_usd_oz), fx=num(spot.fx_rate);
+    var cw=pct(w,rb.w), cf=pct(fx,rb.fx), tot=cw+cf;
+    var verdict=tot>0.3?"Gold is likely to be HIGHER than the last official rate":(tot<-0.3?"Gold is likely to be LOWER than the last official rate":"Gold is likely to be about FLAT versus the last official rate");
+    var b=el("div"); b.appendChild(el("b",null,verdict)); box.appendChild(b);
+    box.appendChild(el("div",null,"World gold "+sgn(cw)+"%  +  USD/INR "+sgn(cf)+"%  =  "+sgn(tot)+"% expected"));
+    box.appendChild(el("div",null,"About "+(tot>=0?"+":"−")+"₹"+fmt(Math.abs(base.g22*tot/100))+" per gram (22K), comparing "+niceDate(base.date)+"'s readings (gold US$"+fmt(rb.w,0)+", USD/INR "+fmt(rb.fx,2)+") with live (gold US$"+fmt(w,0)+", USD/INR "+fmt(fx,2)+")."));
+
+    // back-test over consecutive saved days that both have readings
+    var errs=[], hit=0, n=0, last=null;
+    var asc=off.slice().reverse();
+    for(var k=1;k<asc.length;k++){
+      var P=asc[k-1], C=asc[k], rp=readingFor(P), rc=readingFor(C); if(!rp||!rc) continue;
+      var t=pct(rc.w,rp.w)+pct(rc.fx,rp.fx), pred=P.g22*(1+t/100);
+      errs.push(Math.abs(pred-C.g22)/C.g22*100);
+      last={P:P,C:C,pred:pred};
+      var act=C.g22-P.g22; if(Math.abs(t)>=0.3){ n++; if((t>0&&act>0)||(t<0&&act<0)) hit++; }
+    }
+    var mae=errs.length?errs.reduce(function(x,y){return x+y;},0)/errs.length:0.5, band=Math.max(mae,0.15);
+    var p22=base.g22*(1+tot/100), p24=(num(base.g24)!==null?num(base.g24):base.g22/K22)*(1+tot/100);
+    var fb=el("div","res"); fb.style.marginTop="8px"; fb.style.background="var(--card)";
+    fb.appendChild(el("div",null,"Forecast for the next official rate (from "+niceDate(base.date)+" GoodReturns rate ₹"+fmt(base.g22)+")"));
+    var fl=el("div"); fl.appendChild(el("b",null,"22K ₹"+fmt(p22)+"  ·  24K ₹"+fmt(p24))); fb.appendChild(fl);
+    fb.appendChild(el("div","note","Likely range 22K ₹"+fmt(p22*(1-band/100))+" to ₹"+fmt(p22*(1+band/100))+" (± "+band.toFixed(2)+"%, from "+(errs.length?errs.length+" saved days":"a default band")+")."));
+    box.appendChild(fb);
+    if(last){
+      var e=last.pred-last.C.g22;
+      box.appendChild(el("div",null,"Last check: forecast for "+niceDate(last.C.date)+" (from "+niceDate(last.P.date)+") was ₹"+fmt(last.pred)+"; actual GoodReturns 22K ₹"+fmt(last.C.g22)+" · error "+signed(e)+" ₹/g ("+sgn(e/last.C.g22*100)+"%)"));
+    }
+    box.appendChild(el("div","note",n?"Back-test on saved days: direction matched the actual Chennai move "+hit+" of "+n+" times.":"Back-test needs more saved days with clear moves."));
+    box.appendChild(el("div","note","Forecast = the last GoodReturns rate moved by the formula. Learning tool: check the GoodReturns rate before buying."));
   }
 
   function rateFor(k){ var r=latest(); if(!r) return null; return k==="22"?r.g22:k==="24"?r.g24:r.g18; }
