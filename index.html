@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#a8740a">
+<title>Gold Rate Today in Chennai – Live Tracker</title>
+<meta name="description" content="Live estimated gold rate in Chennai (24K, 22K, 18K per gram and per sovereign), price trend, buying calculator and gold buying guide.">
+<meta property="og:title" content="Gold Rate Today in Chennai – Live Tracker">
+<meta property="og:description" content="Live estimated 24K / 22K / 18K gold rate for Chennai, trend chart and buying calculator.">
+<meta property="og:type" content="website">
+<style>
+:root{
+  --bg:#faf7f0; --card:#ffffff; --ink:#1d1a14; --muted:#6b6454; --line:#e7e0cf;
+  --gold:#8f6008; --gold-soft:#f6ecd2; --up:#1c7c4a; --down:#b3361f;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#14120e; --card:#1d1a14; --ink:#f3eee2; --muted:#a79f8c; --line:#322d22;
+         --gold:#e0b24a; --gold-soft:#2b2412; --up:#5ac98b; --down:#ff8a73; }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Tamil",sans-serif;font-size:16px;line-height:1.5;font-variant-numeric:tabular-nums}
+main{max-width:980px;margin:0 auto;padding:16px max(14px,env(safe-area-inset-right)) 48px max(14px,env(safe-area-inset-left))}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:12px}
+h1{font-size:clamp(1.15rem,1rem + 1.2vw,1.6rem);margin:0;line-height:1.25}
+h2{font-size:.95rem;margin:0 0 8px;color:var(--muted);font-weight:600;letter-spacing:.02em}
+.sub{color:var(--muted);font-size:.85rem}
+.chip{font-size:.78rem;padding:3px 10px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+.chip.ok{color:var(--up);border-color:var(--up)} .chip.warn{color:var(--down);border-color:var(--down)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;min-width:0}
+.hero .big{font-size:clamp(2rem,1.5rem + 3vw,3rem);font-weight:700;color:var(--gold);line-height:1.1}
+.hero .unit{font-size:.9rem;color:var(--muted);font-weight:400}
+.delta{font-size:.9rem;font-weight:600;margin-left:8px}
+.up{color:var(--up)} .down{color:var(--down)}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.mini{background:var(--gold-soft);border-radius:10px;padding:8px 10px;min-width:0}
+.mini b{display:block;font-size:1.05rem}
+.mini span{font-size:.75rem;color:var(--muted)}
+svg{width:100%;height:auto;display:block}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:.9rem;min-width:300px}
+th,td{text-align:right;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:600;font-size:.78rem}
+.tag{font-size:.7rem;color:var(--muted);margin-left:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.f{border:1px solid var(--line);border-radius:12px;padding:10px;min-width:0}
+.f .n{font-size:.78rem;color:var(--muted)}
+.f .v{font-size:1.15rem;font-weight:700;margin:2px 0}
+.f .w{font-size:.76rem;color:var(--muted)}
+label{display:block;font-size:.82rem;color:var(--muted);margin:8px 0 2px}
+input,select{width:100%;min-height:44px;padding:9px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+details{border-top:1px solid var(--line);padding:2px 0}
+details:first-of-type{border-top:0}
+summary{cursor:pointer;font-weight:600;padding:10px 0;min-height:44px;color:var(--gold)}
+details p,details li{font-size:.92rem;margin:6px 0}
+details ul{padding-left:1.1rem;margin:4px 0 8px}
+.res{margin-top:10px;background:var(--gold-soft);border-radius:10px;padding:10px;font-size:.92rem}
+.res b{font-size:1.15rem}
+.note{font-size:.8rem;color:var(--muted)}
+.links{display:flex;flex-wrap:wrap;gap:8px}
+.links a{display:inline-flex;align-items:center;padding:9px 12px;border:1px solid var(--line);border-radius:10px;color:var(--gold);text-decoration:none;font-size:.9rem;min-height:44px}
+.legend{display:flex;gap:14px;font-size:.78rem;color:var(--muted);margin-top:4px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.cols{display:grid;grid-template-columns:1fr;gap:0 12px}
+@media (min-width:760px){
+  .cols{grid-template-columns:1fr 1fr}
+  .cols .span2{grid-column:1 / -1}
+  body{font-size:17px}
+}
+@media (max-width:360px){ .row3{grid-template-columns:1fr 1fr} th,td{padding:7px 4px;font-size:.84rem} }
+footer{margin-top:8px}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Gold Rate Today in Chennai</h1>
+      <div class="sub" id="asof">Loading live price…</div>
+    </div>
+    <span class="chip" id="status">loading</span>
+  </header>
+
+  <div class="cols">
+    <section class="card hero" id="hero"></section>
+    <section class="card">
+      <h2>22K price trend, last 30 days (₹ per gram)</h2>
+      <div id="chart"></div>
+      <div class="legend"><span><i style="background:var(--gold)"></i>Saved GoodReturns rate</span><span><i style="border:1.5px solid var(--muted)"></i>Estimated</span></div>
+    </section>
+
+    <section class="card span2">
+      <h2>Gold price per gram, 8 g (sovereign), 10 g and 100 g</h2>
+      <div class="scroll"><table id="pergram"></table></div>
+      <p class="note" id="pgnote"></p>
+    </section>
+
+    <section class="card">
+      <h2>Last 10 days (₹ per gram)</h2>
+      <div class="scroll"><table id="tbl"></table></div>
+      <p class="note">"est" = estimated from the world gold price. Other rows are the GoodReturns Chennai rate saved that day.</p>
+    </section>
+
+    <section class="card">
+      <h2>Today's direction (formula-based, not advice)</h2>
+      <div class="res" id="sig">Waiting for live price.</div>
+      <details><summary>How the estimate works</summary>
+        <p>Gold trades worldwide in US dollars per troy ounce (31.1035 g). This page reads the live world price and the live USD/INR rate from the free XAUS gold API, which gives the pure-gold value in rupees per gram.</p>
+        <p>The Chennai shop rate sits above that value because of import duty and the local premium. The page works out that gap by comparing the world price with the GoodReturns Chennai rates saved for 17–30 Nov 2026, and applies it to today's live price:</p>
+        <p><b>Estimated Chennai 24K = world price in ₹ per gram × average gap</b>. 22K = 24K × 0.916, 18K = 24K × 0.75.</p>
+        <p>The real Chennai rate is fixed each morning by jewellers' associations, so it does not move minute by minute like this estimate. Always check the official rate (links below) before you buy.</p>
+      </details>
+    </section>
+
+    <section class="card span2">
+      <h2>What moves the price</h2>
+      <div class="grid" id="factors"></div>
+      <p class="note" id="fnote"></p>
+    </section>
+
+    <section class="card">
+      <h2>Buying calculator</h2>
+      <div class="two">
+        <div><label for="cg">Grams</label><input id="cg" type="number" inputmode="decimal" value="8" min="0" step="0.01"></div>
+        <div><label for="cp">Purity</label>
+          <select id="cp"><option value="22">22K</option><option value="24">24K</option><option value="18">18K</option></select></div>
+        <div><label for="cm">Making / wastage %</label><input id="cm" type="number" inputmode="decimal" value="0" min="0" step="0.1"></div>
+        <div><label for="cgst">GST (3%)</label><select id="cgst"><option value="1">Add GST</option><option value="0">Exclude GST</option></select></div>
+        <div><label for="crate">Rate ₹/g (optional)</label><input id="crate" type="number" inputmode="decimal" min="0" step="1" placeholder="use estimate"></div>
+      </div>
+      <div class="res" id="calc"></div>
+      <p class="note">Type your jeweller's rate in "Rate ₹/g" to use it instead of the estimate.</p>
+    </section>
+
+    <section class="card">
+      <h2>Check the official Chennai rate</h2>
+      <p class="note">Sites differ by a few percent on the same day. Check two or three before you buy.</p>
+      <div class="links">
+        <a href="https://www.goodreturns.in/gold-rates/chennai.html" target="_blank" rel="noopener">GoodReturns</a>
+        <a href="https://www.bankbazaar.com/gold-rate-chennai.html" target="_blank" rel="noopener">BankBazaar</a>
+        <a href="https://www.dtnext.in" target="_blank" rel="noopener">DT Next</a>
+        <a href="https://cleartax.in/gold-rate-chennai" target="_blank" rel="noopener">ClearTax</a>
+        <a href="https://www.indmoney.com/gold-rates/chennai" target="_blank" rel="noopener">IndMoney</a>
+      </div>
+      <h2 style="margin-top:14px">News and markets</h2>
+      <div class="links">
+        <a href="https://news.google.com/search?q=gold%20price%20India&hl=en-IN&gl=IN&ceid=IN:en" target="_blank" rel="noopener">Gold news (India)</a>
+        <a href="https://www.nseindia.com" target="_blank" rel="noopener">NSE India</a>
+        <a href="https://www.mcxindia.com" target="_blank" rel="noopener">MCX</a>
+        <a href="https://www.moneycontrol.com/markets/" target="_blank" rel="noopener">Moneycontrol</a>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Check a specific date (last 30 days)</h2>
+      <label for="ld">Pick a date</label>
+      <input id="ld" type="date">
+      <div class="res" id="lres">Pick a date to see that day's rate.</div>
+      <details><summary>Show full 30-day table</summary>
+        <div class="scroll"><table id="tbl30"></table></div></details>
+    </section>
+    <section class="card">
+      <h2>Monthly 22K rate (₹ per gram)</h2>
+      <div class="scroll"><table id="monthly"></table></div>
+      <p class="note">Month-wise 22K rates listed by BankBazaar (the site does not say whether they are averages or single-day values).</p>
+    </section>
+
+    <section class="card span2">
+      <h2>Gold buying guide for Chennai</h2>
+      <details>
+        <summary>22K vs 24K gold</summary>
+        <p>24K is 99.9% pure and is used for coins, bars and ETFs. It is soft, so jewellery is usually 22K (91.6% gold), which is harder and holds intricate designs. 18K (75%) is common for diamond and studded pieces.</p>
+      </details>
+      <details>
+        <summary>How the Chennai rate is worked out</summary>
+        <p>Gold trades worldwide in US dollars per ounce (31.1 g). The Indian rate is roughly: US gold price ÷ 31.1 × USD/INR, plus import duty and a local premium. Jewellers in Chennai usually follow a daily reference rate and may update it more than once a day.</p>
+      </details>
+      <details>
+        <summary>Why rates differ between sites and shops</summary>
+        <ul>
+          <li>Each site copies the rate at a different time of day.</li>
+          <li>Local jewellers' associations and individual shops can set slightly different rates.</li>
+          <li>Some sites include or exclude taxes differently, so always compare per-gram rates before GST.</li>
+        </ul>
+      </details>
+      <details>
+        <summary>Taxes and making charges</summary>
+        <ul>
+          <li>GST on gold is 3%, added on top of the rate and making charges. The calculator above does this.</li>
+          <li>Making charges differ by shop and design. Plain designs cost less than bridal pieces.</li>
+          <li>Ask for an itemised bill showing gold weight, rate used, making charge, any stone deduction and GST.</li>
+          <li>Jewellery savings schemes (such as 11-month plans) can reduce or waive making charges. Read which items are excluded.</li>
+        </ul>
+      </details>
+      <details>
+        <summary>Purity, hallmark and HUID</summary>
+        <ul>
+          <li>Buy only BIS-hallmarked jewellery. Each piece should carry the purity mark and a 6-character HUID code.</li>
+          <li>The HUID can be checked on the BIS Care app.</li>
+          <li>Check the weight on the bill against the weight on the tag; stones and beads are deducted from the gold weight.</li>
+        </ul>
+      </details>
+      <details>
+        <summary>Practical buying tips</summary>
+        <ul>
+          <li>Gold moves several hundred rupees in a day, so look at the 10-day range rather than reacting to one day.</li>
+          <li>Ask which rate the shop will use: the rate when you pay or the rate when you pick up.</li>
+          <li>Compare the same item's final price at two shops, not just the per-gram rate.</li>
+          <li>For investment rather than jewellery, compare gold ETFs, which avoid making charges and GST.</li>
+        </ul>
+      </details>
+    </section>
+  </div>
+
+  <footer>
+    <p class="note">Estimated rates for personal tracking. They exclude GST, making charges and TCS, and can differ from your jeweller's rate. World gold price and USD/INR: <a href="https://xaus.com/api" target="_blank" rel="noopener" style="color:inherit">XAUS gold data API</a> (indicative mid-market rates). Saved Chennai rates: GoodReturns. This is information, not investment advice.</p>
+  </footer>
+</main>
+
+<script type="application/json" id="seed">{"rates":[{"date":"2026-11-30","g24":12785,"g22":11719,"g18":9589},{"date":"2026-11-29","g24":12786,"g22":11720,"g18":9590,"usd_inr":92.94},{"date":"2026-11-28","g24":12786,"g22":11720,"g18":9590,"usd_inr":92.94},{"date":"2026-11-27","g24":12655,"g22":11600,"g18":9490},{"date":"2026-11-26","g24":12589,"g22":11540,"g18":9445,"usd_inr":92.2},{"date":"2026-11-25","g24":12458,"g22":11420,"g18":9345,"usd_inr":92.85},{"date":"2026-11-24","g24":12780,"g22":11715,"usd_inr":92.92},{"date":"2026-11-23","g24":12656,"g22":11600,"usd_inr":92.62},{"date":"2026-11-22","g24":12508,"g22":11465},{"date":"2026-11-21","g24":12508,"g22":11465},{"date":"2026-11-20","g24":12557,"g22":11510,"usd_inr":93.32},{"date":"2026-11-19","g24":13069,"g22":11980,"usd_inr":93.44},{"date":"2026-11-18","g24":13326,"g22":12215,"usd_inr":93.51},{"date":"2026-11-17","g24":13604,"g22":12470,"usd_inr":93.92}],"monthly":[{"ym":"2026-10","g22":13217},{"ym":"2026-09","g22":14285},{"ym":"2026-08","g22":14940},{"ym":"2026-07","g22":13741},{"ym":"2026-06","g22":14144},{"ym":"2026-05","g22":14007},{"ym":"2026-04","g22":14970},{"ym":"2026-03","g22":14936},{"ym":"2026-02","g22":14848},{"ym":"2026-01","g22":15020}],"note":"Chennai rates copied from GoodReturns, 17-30 Nov 2026. Monthly 22K from BankBazaar."}</script>
+<script>
+(function(){
+  var API="https://xaus.com/api/v1";
+  var OZ=31.1035, K22=0.916, K18=0.75;
+  var $=function(s){return document.querySelector(s);};
+  function num(n){ return (n===null||n===undefined||n===""||isNaN(Number(n)))?null:Number(n); }
+  function fmt(n,d){ n=num(n); if(n===null) return "—"; return n.toLocaleString("en-IN",{minimumFractionDigits:d||0,maximumFractionDigits:d||0}); }
+  function el(tag,cls,text){ var e=document.createElement(tag); if(cls) e.className=cls; if(text!==undefined) e.textContent=text; return e; }
+  function clear(n){ while(n.firstChild) n.removeChild(n.firstChild); }
+  function signed(d,dec){ return (d>0?"+":d<0?"−":"")+fmt(Math.abs(d),dec||0); }
+  function pad(n){ return ("0"+n).slice(-2); }
+  function ymd(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+  // today's date in India regardless of the visitor's time zone
+  function istToday(){ var d=new Date(Date.now()+(330+new Date().getTimezoneOffset())*60000); return ymd(d); }
+  function addDays(s,n){ var p=s.split("-"); var d=new Date(+p[0],+p[1]-1,+p[2]+n); return ymd(d); }
+  function niceDate(s){ try{ var p=s.split("-"); return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}); }catch(e){ return s; } }
+  function niceMonth(s){ try{ var p=s.split("-"); return new Date(+p[0],+p[1]-1,1).toLocaleDateString("en-IN",{month:"short",year:"numeric"}); }catch(e){ return s; } }
+  function median(a){ if(!a.length) return null; var b=a.slice().sort(function(x,y){return x-y;}); var m=Math.floor(b.length/2); return b.length%2?b[m]:(b[m-1]+b[m])/2; }
+  function store(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+  function load(k){ try{ var v=localStorage.getItem(k); return v?JSON.parse(v):null; }catch(e){ return null; } }
+
+  var seed={rates:[],monthly:[]};
+  try{ seed=JSON.parse($("#seed").textContent); }catch(e){}
+  var saved={}; seed.rates.forEach(function(r){ saved[r.date]=r; });
+
+  var spot=null, hist=null, factor=null, fitErr=null, fitN=0, series=[];
+
+  // last daily close strictly before a date (Chennai's morning rate follows the previous US close)
+  function closeBefore(date){
+    if(!hist||!hist.points) return null;
+    var best=null;
+    for(var i=0;i<hist.points.length;i++){ var p=hist.points[i]; if(p.d<date && (!best||p.d>best.d)) best=p; }
+    return best;
+  }
+
+  function calibrate(){
+    factor=null; fitErr=null; fitN=0;
+    if(!hist||!hist.points||!hist.points.length) return;
+    var fx=spot?num(spot.fx_rate):null, ratios=[];
+    seed.rates.forEach(function(r){
+      var c=closeBefore(r.date), inr=num(r.usd_inr)||fx;
+      if(!c||!inr||!num(r.g24)) return;
+      ratios.push(num(r.g24)/(c.c/OZ*inr));
+    });
+    factor=median(ratios.slice(0,10));
+    if(factor){
+      var errs=ratios.map(function(x){ return Math.abs(x/factor-1)*100; });
+      fitErr=errs.reduce(function(a,b){return a+b;},0)/errs.length; fitN=errs.length;
+    }
+  }
+
+  function est24ForDate(date){
+    if(!factor) return null;
+    var c=closeBefore(date), fx=spot?num(spot.fx_rate):null;
+    if(!c||!fx) return null;
+    return c.c/OZ*fx*factor;
+  }
+  function live24(){ if(!factor||!spot) return null; return num(spot.spot_usd_oz)/OZ*num(spot.fx_rate)*factor; }
+
+  function buildSeries(){
+    series=[]; var t=istToday();
+    for(var i=29;i>=0;i--){
+      var d=addDays(t,-i), s=saved[d];
+      if(s && num(s.g22)!==null){
+        var g24=num(s.g24)!==null?num(s.g24):num(s.g22)/K22;
+        series.push({date:d,g24:g24,g22:num(s.g22),g18:num(s.g18)!==null?num(s.g18):g24*K18,kind:"saved"});
+      } else {
+        var e=(d===t)?live24():est24ForDate(d);
+        if(e) series.push({date:d,g24:e,g22:e*K22,g18:e*K18,kind:d===t?"live":"est"});
+      }
+    }
+  }
+  function latest(){ return series.length?series[series.length-1]:null; }
+  function prevOf(row){ var i=series.indexOf(row); return i>0?series[i-1]:null; }
+  function tagFor(r){ return r.kind==="saved"?"":(r.kind==="live"?" live":" est"); }
+
+  function renderStatus(){
+    var s=$("#status"), a=$("#asof");
+    if(!spot){ s.textContent=series.length?"offline":"no data"; s.className="chip warn";
+      a.textContent=series.length?"Live price unavailable. Showing saved rates.":"Could not load prices. Check your connection and reload."; return; }
+    var st=spot.data_state&&spot.data_state.status;
+    var when=spot.price_as_of||spot.updated_at||(spot.data_state&&spot.data_state.as_of);
+    var t=""; try{ t=new Date(when).toLocaleString("en-IN",{timeZone:"Asia/Kolkata",hour:"numeric",minute:"2-digit",day:"numeric",month:"short"}); }catch(e){}
+    a.textContent="Live estimate · world price at "+t+" IST";
+    if(st==="fresh"&&!spot.stale){ s.textContent="live"; s.className="chip ok"; } else { s.textContent="delayed"; s.className="chip warn"; }
+  }
+
+  function renderHero(){
+    var h=$("#hero"); clear(h);
+    var r=latest();
+    h.appendChild(el("h2",null,r&&r.kind==="saved"?"22K gold · saved rate":"22K gold · estimated rate now"));
+    if(!r){ h.appendChild(el("div","sub","Waiting for prices…")); return; }
+    var line=el("div"); line.appendChild(el("span","big",(r.kind==="saved"?"₹":"≈ ₹")+fmt(r.g22))); line.appendChild(el("span","unit"," /gram"));
+    var p=prevOf(r);
+    if(p){ var d=r.g22-p.g22, pc=d/p.g22*100, cls=d>0?"up":(d<0?"down":"");
+      line.appendChild(el("span","delta "+cls,(d>0?"▲ ":d<0?"▼ ":"")+"₹"+fmt(Math.abs(d))+" ("+(d>0?"+":d<0?"−":"")+Math.abs(pc).toFixed(2)+"%)")); }
+    h.appendChild(line);
+    h.appendChild(el("div","sub",(p?"vs "+niceDate(p.date)+(p.kind==="saved"?" (saved rate)":" (estimate)"):"")));
+    var g=el("div","row3");
+    [["24K /gram","₹"+fmt(r.g24)],["18K /gram","₹"+fmt(r.g18)],["8 g (sovereign), 22K","₹"+fmt(r.g22*8)]].forEach(function(x){
+      var m=el("div","mini"); m.appendChild(el("b",null,x[1])); m.appendChild(el("span",null,x[0])); g.appendChild(m); });
+    h.appendChild(g);
+    if(spot){ h.appendChild(el("div","note","Pure gold at the world price: ₹"+fmt(num(spot.xau&&spot.xau.price)||num(spot.spot_usd_oz)/OZ*num(spot.fx_rate))+"/g. Chennai shops charge about "+(factor?((factor-1)*100).toFixed(1):"—")+"% more for import duty and local premium.")); }
+  }
+
+  function renderPerGram(){
+    var t=$("#pergram"); clear(t); var note=$("#pgnote"); note.textContent="";
+    var r=latest(); if(!r) return; var p=prevOf(r);
+    var hr=el("tr"); ["Grams","24K","22K","18K"].forEach(function(x){ hr.appendChild(el("th",null,x)); }); t.appendChild(hr);
+    [[1,"1 g"],[8,"8 g (1 sovereign)"],[10,"10 g"],[100,"100 g"]].forEach(function(gm){
+      var tr=el("tr"); tr.appendChild(el("td",null,gm[1]));
+      ["g24","g22","g18"].forEach(function(k){
+        var td=el("td",null,"₹"+fmt(r[k]*gm[0]));
+        if(p){ var d=(r[k]-p[k])*gm[0]; var s=el("div","note "+(d>0?"up":d<0?"down":""),signed(d)); td.appendChild(s); }
+        tr.appendChild(td); });
+      t.appendChild(tr);
+    });
+    note.textContent=(r.kind==="saved"?"Saved rate for ":"Estimate for ")+niceDate(r.date)+(p?", change vs "+niceDate(p.date):"")+". Excludes GST, making charges and TCS.";
+  }
+
+  function renderChart(){
+    var box=$("#chart"); clear(box);
+    var pts=series;
+    if(pts.length<2){ box.appendChild(el("p","note","Not enough data yet to draw a trend.")); return; }
+    var W=320,H=130,P=6, vals=pts.map(function(r){return r.g22;});
+    var mn=Math.min.apply(null,vals), mx=Math.max.apply(null,vals); if(mx===mn){mx+=1;mn-=1;}
+    var ns="http://www.w3.org/2000/svg", svg=document.createElementNS(ns,"svg");
+    svg.setAttribute("viewBox","0 0 "+W+" "+(H+16)); svg.setAttribute("role","img"); svg.setAttribute("aria-label","22K price trend, last 30 days");
+    function X(k){ return P+(W-2*P)*k/(pts.length-1); }
+    function Y(v){ return P+(H-2*P-14)*(1-(v-mn)/(mx-mn))+8; }
+    var path=pts.map(function(r,k){ return (k?"L":"M")+X(k).toFixed(1)+" "+Y(r.g22).toFixed(1); }).join(" ");
+    var line=document.createElementNS(ns,"path"); line.setAttribute("d",path); line.setAttribute("fill","none"); line.setAttribute("stroke","currentColor"); line.setAttribute("stroke-width","1.5"); line.style.color="var(--muted)"; svg.appendChild(line);
+    pts.forEach(function(r,k){ var c=document.createElementNS(ns,"circle"); c.setAttribute("cx",X(k)); c.setAttribute("cy",Y(r.g22)); c.setAttribute("r",r.kind==="saved"?3:2.2); if(r.kind==="saved"){ c.setAttribute("fill","currentColor"); c.style.color="var(--gold)"; } else { c.setAttribute("fill","var(--card)"); c.setAttribute("stroke","currentColor"); c.setAttribute("stroke-width","1.2"); c.style.color="var(--muted)"; }
+      var tt=document.createElementNS(ns,"title"); tt.textContent=niceDate(r.date)+": ₹"+fmt(r.g22)+(r.kind==="saved"?" (saved)":" (est)"); c.appendChild(tt); svg.appendChild(c); });
+    function T(x,y,s,anchor){ var e=document.createElementNS(ns,"text"); e.setAttribute("x",x); e.setAttribute("y",y); e.setAttribute("font-size","9"); e.setAttribute("fill","currentColor"); e.style.color="var(--muted)"; if(anchor) e.setAttribute("text-anchor",anchor); e.textContent=s; svg.appendChild(e); }
+    T(P,H+12,niceDate(pts[0].date)); T(W-P,H+12,niceDate(pts[pts.length-1].date),"end");
+    T(W-P,8,"high ₹"+fmt(mx),"end"); T(W-P,H-2,"low ₹"+fmt(mn),"end");
+    box.appendChild(svg);
+  }
+
+  function rowTable(t,list,cols){
+    clear(t); var hr=el("tr"); cols.forEach(function(c){ hr.appendChild(el("th",null,c[0])); }); t.appendChild(hr);
+    list.forEach(function(r){ var tr=el("tr"); cols.forEach(function(c){ tr.appendChild(c[1](r)); }); t.appendChild(tr); });
+  }
+  function dateCell(r){ var td=el("td",null,niceDate(r.date)); if(r.kind!=="saved") td.appendChild(el("span","tag",r.kind)); return td; }
+
+  function renderTable(){
+    var list=series.slice().reverse().slice(0,10);
+    rowTable($("#tbl"),list,[["Date",dateCell],["24K",function(r){return el("td",null,"₹"+fmt(r.g24));}],["22K",function(r){return el("td",null,"₹"+fmt(r.g22));}],
+      ["Change",function(r){ var p=prevOf(r), td=el("td",null,"—"); if(p){ var d=r.g22-p.g22; td.textContent=signed(d); td.className=d>0?"up":(d<0?"down":""); } return td; }]]);
+    rowTable($("#tbl30"),series.slice().reverse(),[["Date",dateCell],["24K",function(r){return el("td",null,"₹"+fmt(r.g24));}],["22K",function(r){return el("td",null,"₹"+fmt(r.g22));}],["18K",function(r){return el("td",null,"₹"+fmt(r.g18));}]]);
+  }
+
+  function renderMonthly(){
+    var m=seed.monthly.slice().sort(function(a,b){return a.ym<b.ym?1:-1;});
+    var t=$("#monthly"); clear(t); var hr=el("tr"); ["Month","22K","Change"].forEach(function(x){hr.appendChild(el("th",null,x));}); t.appendChild(hr);
+    m.forEach(function(r,k){ var tr=el("tr"); tr.appendChild(el("td",null,niceMonth(r.ym))); tr.appendChild(el("td",null,"₹"+fmt(r.g22)));
+      var nx=m[k+1], c=el("td",null,"—"); if(nx){ var d=r.g22-nx.g22; c.textContent=signed(d); c.className=d>0?"up":(d<0?"down":""); } tr.appendChild(c); t.appendChild(tr); });
+  }
+
+  function renderFactors(){
+    var g=$("#factors"); clear(g);
+    function card(name,val,why,when){ var b=el("div","f"); b.appendChild(el("div","n",name)); b.appendChild(el("div","v",val)); if(when) b.appendChild(el("div","w",when)); b.appendChild(el("div","w",why)); g.appendChild(b); }
+    var last=hist&&hist.points&&hist.points.length?hist.points[hist.points.length-1]:null;
+    var chg=(spot&&last)?(num(spot.spot_usd_oz)/last.c-1)*100:null;
+    card("Gold, world price (US$/oz)",spot?fmt(spot.spot_usd_oz,2):"—","The global price. Chennai's rate follows this.",chg!==null?("vs last close "+(chg>=0?"+":"−")+Math.abs(chg).toFixed(2)+"%"):"");
+    card("USD / INR",spot?fmt(spot.fx_rate,2):"—","A weaker rupee makes gold costlier in India.","live");
+    card("Silver (US$/oz)",spot&&num(spot.silver_usd_oz)!==null?fmt(spot.silver_usd_oz,2):"—","Often moves with gold.","");
+    card("Gold / silver ratio",spot&&num(spot.gold_silver_ratio)!==null?fmt(spot.gold_silver_ratio,1):"—","Ounces of silver one ounce of gold buys.","");
+    card("52-week range (US$/oz)",hist&&num(hist.low_52w)!==null?fmt(hist.low_52w,0)+" – "+fmt(hist.high_52w,0):"—","Where today's price sits in the past year.","");
+    card("Return this year / 1 year",hist&&num(hist.return_ytd_pct)!==null?(signed(hist.return_ytd_pct,1)+"% / "+signed(hist.return_1y_pct,1)+"%"):"—","World gold price change in US dollars.","");
+    $("#fnote").textContent=factor?("Chennai premium over world price: "+((factor-1)*100).toFixed(1)+"%, worked out from "+fitN+" saved GoodReturns days (typical miss ±"+fitErr.toFixed(2)+"%)."):"";
+  }
+
+  function renderSignal(){
+    var box=$("#sig"); clear(box);
+    var last=hist&&hist.points&&hist.points.length?hist.points[hist.points.length-1]:null;
+    if(!spot||!last){ box.textContent="Needs the live world price."; return; }
+    var pct=(num(spot.spot_usd_oz)/last.c-1)*100;
+    var v=pct>0.3?"World gold is UP since the last close – Chennai's next rate will likely be higher":pct<-0.3?"World gold is DOWN since the last close – Chennai's next rate will likely be lower":"World gold is about FLAT since the last close – expect little change";
+    var b=el("div"); b.appendChild(el("b",null,v)); box.appendChild(b);
+    box.appendChild(el("div",null,"US$"+fmt(last.c,2)+" (close "+niceDate(last.d)+") → US$"+fmt(spot.spot_usd_oz,2)+" now: "+(pct>=0?"+":"−")+Math.abs(pct).toFixed(2)+"%"));
+    var r=latest(); if(r){ box.appendChild(el("div",null,"About "+(pct>=0?"+":"−")+"₹"+fmt(Math.abs(r.g22*pct/100))+" per gram for 22K if the rupee holds steady.")); }
+    box.appendChild(el("div","note","Learning tool only. Check the official rate before buying."));
+  }
+
+  function rateFor(k){ var r=latest(); if(!r) return null; return k==="22"?r.g22:k==="24"?r.g24:r.g18; }
+  function renderCalc(){
+    var out=$("#calc"); clear(out);
+    var grams=num($("#cg").value)||0, k=$("#cp").value, mk=num($("#cm").value)||0, gst=$("#cgst").value==="1", own=num($("#crate").value);
+    var rate=own||rateFor(k); if(!rate){ out.textContent="Waiting for a rate."; return; }
+    var base=grams*rate, making=base*mk/100, tax=gst?(base+making)*0.03:0, total=base+making+tax;
+    out.appendChild(el("div",null,fmt(grams,2)+" g of "+k+"K at ₹"+fmt(rate)+"/g"+(own?" (your rate)":" (current rate)")));
+    out.appendChild(el("div",null,"Gold ₹"+fmt(base)+" · Making ₹"+fmt(making)+" · GST ₹"+fmt(tax)));
+    var t=el("div"); t.appendChild(el("b",null,"Total ₹"+fmt(total))); out.appendChild(t);
+  }
+
+  function renderLookup(){
+    var inp=$("#ld"), out=$("#lres"); clear(out);
+    if(series.length){ inp.min=series[0].date; inp.max=series[series.length-1].date; }
+    if(!inp.value){ out.textContent="Pick a date to see that day's rate."; return; }
+    var hit=null; series.forEach(function(r){ if(r.date===inp.value) hit=r; });
+    if(!hit){ out.textContent="No rate for "+niceDate(inp.value)+". Pick a date in the last 30 days."; return; }
+    out.appendChild(el("div",null,niceDate(hit.date)+(hit.kind==="saved"?" · GoodReturns (saved)":" · estimated")));
+    var b=el("div"); b.appendChild(el("b",null,"22K ₹"+fmt(hit.g22)+"/g")); out.appendChild(b);
+    out.appendChild(el("div",null,"24K ₹"+fmt(hit.g24)+" · 18K ₹"+fmt(hit.g18)+" · 8 g ₹"+fmt(hit.g22*8)));
+    var p=prevOf(hit); if(p) out.appendChild(el("div","note","Change vs "+niceDate(p.date)+": "+signed(hit.g22-p.g22)+" ₹/g"));
+  }
+
+  function renderAll(){ buildSeries(); renderStatus(); renderHero(); renderChart(); renderPerGram(); renderTable(); renderMonthly(); renderLookup(); renderFactors(); renderSignal(); renderCalc(); }
+
+  ["cg","cp","cm","cgst","crate"].forEach(function(id){ $("#"+id).addEventListener("input",renderCalc); $("#"+id).addEventListener("change",renderCalc); });
+  $("#ld").addEventListener("change",renderLookup);
+
+  function getJSON(url){ return fetch(url,{cache:"no-store"}).then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); }); }
+  function loadSpot(){
+    return getJSON(API+"/spot?currency=INR&unit=gram&compact=1").then(function(d){
+      if(!d||num(d.spot_usd_oz)===null||num(d.fx_rate)===null) throw new Error("bad data");
+      spot=d; store("gt_spot",d);
+    }).catch(function(){ if(!spot){ var c=load("gt_spot"); if(c){ spot=c; spot.stale=true; } } });
+  }
+  function loadHist(){
+    return getJSON(API+"/history?days=90").then(function(d){
+      if(!d||!d.points||!d.points.length) throw new Error("no points");
+      hist=d; store("gt_hist",d);
+    }).catch(function(){ var c=load("gt_hist"); if(c) hist=c; });
+  }
+
+  renderAll();
+  Promise.all([loadSpot(),loadHist()]).then(function(){ calibrate(); renderAll(); });
+  setInterval(function(){ if(document.hidden) return; loadSpot().then(function(){ calibrate(); renderAll(); }); },60000);
+})();
+</script>
+</body>
+</html>
