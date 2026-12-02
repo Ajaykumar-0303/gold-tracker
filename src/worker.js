@@ -139,7 +139,21 @@ export function renderStatic(res, rates) {
     const prev = list[i + 1], c = prev ? x.g22 - prev.g22 : null;
     rows += `<tr><td>${esc(niceDate(x.date))}</td><td>₹${inr(x.g24 || x.g22 / 0.916)}</td><td>₹${inr(x.g22)}</td><td>${c == null ? "—" : (c > 0 ? "+" : c < 0 ? "−" : "") + inr(Math.abs(c))}</td></tr>`;
   });
+  // Put the saved rates into the page's built-in list, so the first paint already
+  // shows today's official rate (no flicker from the older built-in values).
+  let seedBuf = "";
+  const mergeSeed = (text) => {
+    try {
+      const seed = JSON.parse(text);
+      const byDate = {};
+      (seed.rates || []).forEach((x) => { byDate[x.date] = x; });
+      list.forEach((x) => { byDate[x.date] = x; });
+      seed.rates = Object.values(byDate).sort((a, b) => (a.date < b.date ? 1 : -1));
+      return JSON.stringify(seed).replace(/</g, "\\u003c");
+    } catch { return text; }
+  };
   const out = new HTMLRewriter()
+    .on("#seed", { text(t) { seedBuf += t.text; if (t.lastInTextNode) t.replace(mergeSeed(seedBuf), { html: true }); else t.remove(); } })
     .on("#hero", { element(e) { e.setInnerContent(hero, { html: true }); } })
     .on("#tbl", { element(e) { e.setInnerContent(rows, { html: true }); } })
     .on("#asof", { element(e) { e.setInnerContent(`Official rate saved for ${niceDate(r.date)} · loading live price…`); } })
