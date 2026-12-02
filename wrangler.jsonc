@@ -5,9 +5,9 @@
   "compatibility_date": "2026-11-27",
   "observability": { "enabled": true },
   // The page (index.html) is served as a static file; files listed in .assetsignore are not published
-  "assets": { "directory": ".", "binding": "ASSETS" },
+  "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": ["/", "/index.html"] },
   // Cloudflare creates this storage automatically on the first deploy
   "kv_namespaces": [{ "binding": "RATES" }],
-  // 04:05 and 05:05 UTC = 9:35 AM and 10:35 AM IST, every day
-  "triggers": { "crons": ["5 4 * * *", "5 5 * * *"] }
+  // UTC times = 9:35 AM, 10:35 AM, 12:35 PM and 5:35 PM IST, every day
+  "triggers": { "crons": ["5 4 * * *", "5 5 * * *", "5 7 * * *", "5 12 * * *"] }
 }

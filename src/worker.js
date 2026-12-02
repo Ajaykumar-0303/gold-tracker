@@ -1,8 +1,8 @@
 // Gold Tracker worker: serves the page, stores each morning's official Chennai
 // rate (GoodReturns) in KV, and exposes it at /api/rates.
 //
-// Cron (wrangler.jsonc) runs at 9:35 and 10:35 AM IST. The second run catches
-// rates that GoodReturns revises later in the morning.
+// Cron (wrangler.jsonc) runs at 9:35 AM, 10:35 AM, 12:35 PM and 5:35 PM IST.
+// The later runs catch rates that GoodReturns revises during the day.
 
 const SOURCE_URL = "https://www.goodreturns.in/gold-rates/chennai.html";
 const XAUS_SPOT = "https://xaus.com/api/v1/spot?currency=INR&unit=gram&compact=1";
@@ -111,6 +111,46 @@ export async function collect(env, now = new Date()) {
   return { ok: true, today, saved: changed, row };
 }
 
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const inr = (n) => (n == null || isNaN(n) ? "—" : Number(n).toLocaleString("en-IN", { maximumFractionDigits: 0 }));
+function niceDate(iso) {
+  const [y, m, d] = iso.split("-").map(Number);
+  return `${d} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][m - 1]} ${y}`;
+}
+
+export function renderStatic(res, rates) {
+  const list = rates.filter((r) => r && r.date && r.g22).sort((a, b) => (a.date < b.date ? 1 : -1));
+  if (!list.length) return res;
+  const r = list[0], p = list[1];
+  const g24 = r.g24 || Math.round(r.g22 / 0.916), g18 = r.g18 || Math.round(g24 * 0.75);
+  const d = p ? r.g22 - p.g22 : null;
+  const change = d == null ? "" : ` ${d > 0 ? "▲" : d < 0 ? "▼" : ""} ₹${inr(Math.abs(d))} vs ${niceDate(p.date)}`;
+  const summary = `Chennai gold rate on ${niceDate(r.date)} (GoodReturns): 22K ₹${inr(r.g22)}/g, 24K ₹${inr(g24)}/g, 18K ₹${inr(g18)}/g, 8 g (sovereign) 22K ₹${inr(r.g22 * 8)}.`;
+  const hero =
+    `<h2>22K gold · official Chennai rate (GoodReturns)</h2>` +
+    `<div><span class="big">₹${inr(r.g22)}</span><span class="unit"> /gram</span><span class="delta">${esc(change)}</span></div>` +
+    `<div class="sub">Rate dated ${esc(niceDate(r.date))}</div>` +
+    `<div class="row3"><div class="mini"><b>₹${inr(g24)}</b><span>24K /gram</span></div>` +
+    `<div class="mini"><b>₹${inr(g18)}</b><span>18K /gram</span></div>` +
+    `<div class="mini"><b>₹${inr(r.g22 * 8)}</b><span>8 g (sovereign), 22K</span></div></div>`;
+  let rows = "<tr><th>Date</th><th>24K</th><th>22K</th><th>Change</th></tr>";
+  list.slice(0, 10).forEach((x, i) => {
+    const prev = list[i + 1], c = prev ? x.g22 - prev.g22 : null;
+    rows += `<tr><td>${esc(niceDate(x.date))}</td><td>₹${inr(x.g24 || x.g22 / 0.916)}</td><td>₹${inr(x.g22)}</td><td>${c == null ? "—" : (c > 0 ? "+" : c < 0 ? "−" : "") + inr(Math.abs(c))}</td></tr>`;
+  });
+  const out = new HTMLRewriter()
+    .on("#hero", { element(e) { e.setInnerContent(hero, { html: true }); } })
+    .on("#tbl", { element(e) { e.setInnerContent(rows, { html: true }); } })
+    .on("#asof", { element(e) { e.setInnerContent(`Official rate saved for ${niceDate(r.date)} · loading live price…`); } })
+    .on('meta[name="description"]', { element(e) { e.setAttribute("content", summary); } })
+    .on('meta[property="og:description"]', { element(e) { e.setAttribute("content", summary); } })
+    .transform(res);
+  const h = new Headers(out.headers);
+  h.set("cache-control", "public, max-age=300");
+  return new Response(out.body, { status: out.status, headers: h });
+}
+
 function json(data, status = 200, extra = {}) {
   return new Response(JSON.stringify(data), {
     status,
@@ -131,7 +171,13 @@ export default {
       try { return json(await collect(env), 200, { "cache-control": "no-store" }); }
       catch (e) { return json({ ok: false, reason: String(e) }, 500, { "cache-control": "no-store" }); }
     }
-    return env.ASSETS.fetch(request);
+    const res = await env.ASSETS.fetch(request);
+    // For the page itself, write the latest saved official rate into the HTML,
+    // so it can be read without JavaScript (link previews, search engines, readers).
+    if ((url.pathname === "/" || url.pathname === "/index.html") && res.ok && (res.headers.get("content-type") || "").includes("text/html")) {
+      return renderStatic(res, await readRates(env));
+    }
+    return res;
   },
 
   async scheduled(event, env, ctx) {
