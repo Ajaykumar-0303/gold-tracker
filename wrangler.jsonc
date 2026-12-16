@@ -1,6 +1,9 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "gold-tracker",
+  // Only reachable through the login-protected ajaykumar.is-a.dev/gold-tracker/ (service binding); no public workers.dev address
+  "workers_dev": false,
+  "preview_urls": false,
   "main": "src/worker.js",
   "compatibility_date": "2026-11-27",
   "observability": { "enabled": true },
