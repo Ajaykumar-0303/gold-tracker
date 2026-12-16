@@ -6,7 +6,9 @@
 
 const SOURCE_URL = "https://www.goodreturns.in/gold-rates/chennai.html";
 const XAUS_SPOT = "https://xaus.com/api/v1/spot?currency=INR&unit=gram&compact=1";
+const ASSOC_URL = "https://cwja.org.in/";   // Chennai Wholesale Jewellers Association (backup source)
 const KEY = "rates";          // one KV value holding all saved days
+const STATUS_KEY = "status";  // last successful save, last error, last world-price snapshot
 const KEEP_DAYS = 400;
 
 const MONTHS = { jan:1, feb:2, mar:3, apr:4, may:5, jun:6, jul:7, aug:8, sep:9, oct:10, nov:11, dec:12 };
@@ -60,6 +62,18 @@ export function parseGoodReturns(html, today = istToday()) {
   return { g24, g22, g18, pageDate: newest };
 }
 
+// Backup source: the Chennai Wholesale Jewellers Association home page shows
+// "1 Gm Gold 22Kt (₹) 11710", "1 Gm Gold 18Kt (₹) 9585" and an "Update Time : 16-12-2026 09:37:00 am".
+export function parseAssociation(html) {
+  const text = toText(html);
+  const rate = (k) => { const m = text.match(new RegExp("1\\s*Gm\\s*Gold\\s*" + k + "\\s*Kt\\s*\\(?\\s*₹?\\s*\\)?\\s*([\\d,]{4,7})", "i")); return m ? money(m[1]) : null; };
+  const g22 = rate("22"), g18 = rate("18");
+  const d = text.match(/Update Time\s*:\s*(\d{1,2})-(\d{1,2})-(20\d\d)/i);
+  const pageDate = d ? `${d[3]}-${pad(+d[2])}-${pad(+d[1])}` : null;
+  // the association shows 22K and 18K only; 24K is worked out from 22K (22K is 91.6% pure)
+  return { g24: g22 ? Math.round(g22 / 0.916) : null, g22, g18, pageDate };
+}
+
 // Basic sanity checks so a broken page never writes nonsense
 export function validate(p) {
   if (!p.g22 || !p.g24) return "22K or 24K rate not found on the page";
@@ -75,17 +89,63 @@ async function readRates(env) {
   catch { return []; }
 }
 
-export async function collect(env, now = new Date()) {
-  const today = istToday(now);
-  const res = await fetch(SOURCE_URL, {
+async function fetchText(url) {
+  const res = await fetch(url, {
     headers: { "User-Agent": "Mozilla/5.0 (personal gold tracker; once or twice a day)", "Accept": "text/html" },
     cf: { cacheTtl: 0 },
   });
-  if (!res.ok) return { ok: false, today, reason: `GoodReturns answered HTTP ${res.status}` };
-  const parsed = parseGoodReturns(await res.text(), today);
-  const bad = validate(parsed);
-  if (bad) return { ok: false, today, reason: bad, parsed };
-  if (parsed.pageDate !== today) return { ok: false, today, reason: `page shows ${parsed.pageDate || "no date"}, not today`, parsed };
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.text();
+}
+
+async function readStatus(env) {
+  try { const v = await env.RATES.get(STATUS_KEY, "json"); return v && typeof v === "object" ? v : {}; }
+  catch { return {}; }
+}
+
+// Try GoodReturns first, then the Chennai Wholesale Jewellers Association.
+async function getOfficial(today) {
+  const tried = [];
+  const sources = [
+    ["GoodReturns Chennai", SOURCE_URL, (h) => parseGoodReturns(h, today)],
+    ["Chennai Wholesale Jewellers Association", ASSOC_URL, (h) => parseAssociation(h)],
+  ];
+  for (const [name, url, parse] of sources) {
+    try {
+      const parsed = parse(await fetchText(url));
+      const bad = validate(parsed);
+      if (bad) { tried.push(`${name}: ${bad}`); continue; }
+      if (parsed.pageDate !== today) { tried.push(`${name}: page shows ${parsed.pageDate || "no date"}, not today`); continue; }
+      return { source: name, parsed, tried };
+    } catch (e) { tried.push(`${name}: ${String(e && e.message || e)}`); }
+  }
+  return { source: null, parsed: null, tried };
+}
+
+// Saves the row, then reads it back: if another run overwrote the list at the same moment, write again.
+async function saveRow(env, today, build) {
+  for (let i = 0; i < 3; i++) {
+    const rates = await readRates(env);
+    const { row, changed } = build(rates.find((r) => r.date === today));
+    if (!changed) return { row, saved: false };
+    const next = rates.filter((r) => r.date !== today).concat([row])
+      .sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, KEEP_DAYS);
+    await env.RATES.put(KEY, JSON.stringify(next));
+    const check = (await readRates(env)).find((r) => r.date === today);
+    if (check && check.g22 === row.g22 && check.g24 === row.g24) return { row, saved: true };
+  }
+  return { row: null, saved: false, reason: "could not confirm the save" };
+}
+
+export async function collect(env, now = new Date()) {
+  const today = istToday(now);
+  const status = await readStatus(env);
+  const { source, parsed, tried } = await getOfficial(today);
+  if (!parsed) {
+    const reason = tried.join(" | ");
+    await env.RATES.put(STATUS_KEY, JSON.stringify({ ...status, lastError: { at: now.toISOString(), reason }, failures: (status.failures || 0) + 1 }));
+    return { ok: false, today, reason, tried };
+  }
 
   // world price and USD/INR at capture time (used by the forecast on the page)
   let usd_inr = null, usd_oz = null;
@@ -95,20 +155,20 @@ export async function collect(env, now = new Date()) {
     if (s && s.spot_usd_oz) usd_oz = Math.round(s.spot_usd_oz * 100) / 100;
   } catch {}
 
-  const rates = await readRates(env);
-  const old = rates.find((r) => r.date === today);
-  const row = { date: today, g24: parsed.g24, g22: parsed.g22, source: "GoodReturns Chennai", savedAt: now.toISOString() };
-  if (parsed.g18) row.g18 = parsed.g18;
-  if (usd_inr) row.usd_inr = old && old.usd_inr ? old.usd_inr : usd_inr; // keep the first reading of the day
-  if (usd_oz) row.usd_oz = old && old.usd_oz ? old.usd_oz : usd_oz;
-  if (old && old.g22 !== row.g22) row.note = `revised (was ${old.g22})`;
-  const changed = !old || old.g22 !== row.g22 || old.g24 !== row.g24 || old.g18 !== row.g18;
-  if (changed) {
-    const next = rates.filter((r) => r.date !== today).concat([row])
-      .sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, KEEP_DAYS);
-    await env.RATES.put(KEY, JSON.stringify(next));
-  }
-  return { ok: true, today, saved: changed, row };
+  const out = await saveRow(env, today, (old) => {
+    const row = { date: today, g24: parsed.g24, g22: parsed.g22, source, savedAt: now.toISOString() };
+    if (parsed.g18) row.g18 = parsed.g18;
+    if (usd_inr) row.usd_inr = old && old.usd_inr ? old.usd_inr : usd_inr; // keep the first reading of the day
+    if (usd_oz) row.usd_oz = old && old.usd_oz ? old.usd_oz : usd_oz;
+    if (old && old.g22 !== row.g22) row.note = `revised (was ${old.g22})`;
+    const changed = !old || old.g22 !== row.g22 || old.g24 !== row.g24 || old.g18 !== row.g18;
+    return { row, changed };
+  });
+  const next = { ...status, lastOk: { at: now.toISOString(), date: today, source }, failures: 0 };
+  if (usd_inr && usd_oz) next.spot = { usd_inr, usd_oz, at: now.toISOString() };
+  if (out.reason) next.lastError = { at: now.toISOString(), reason: out.reason };
+  await env.RATES.put(STATUS_KEY, JSON.stringify(next));
+  return { ok: !out.reason, today, saved: out.saved, source, row: out.row, reason: out.reason };
 }
 
 
@@ -165,6 +225,14 @@ export function renderStatic(res, rates) {
   return new Response(out.body, { status: out.status, headers: h });
 }
 
+// compare two strings without stopping at the first difference
+function same(a, b) {
+  const x = String(a), y = String(b);
+  let d = x.length ^ y.length;
+  for (let i = 0; i < Math.max(x.length, y.length); i++) d |= (x.charCodeAt(i) || 0) ^ (y.charCodeAt(i) || 0);
+  return d === 0;
+}
+
 function json(data, status = 200, extra = {}) {
   return new Response(JSON.stringify(data), {
     status,
@@ -176,12 +244,15 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/api/rates") {
-      return json({ rates: await readRates(env) });
+      const [rates, status] = await Promise.all([readRates(env), readStatus(env)]);
+      return json({ rates, meta: { lastOk: status.lastOk || null, lastError: status.lastError || null, failures: status.failures || 0, spot: status.spot || null } });
     }
-    // Manual run, to check the job works: /api/run?token=YOUR_ADMIN_TOKEN
+    // Manual run, to check the job works. Send the secret in a header (not in the address, so it never lands in logs or history):
+    //   curl -X POST -H "Authorization: Bearer YOUR_ADMIN_TOKEN" <site>/api/run
     // Only works after you add a secret called ADMIN_TOKEN in Cloudflare.
     if (url.pathname === "/api/run") {
-      if (!env.ADMIN_TOKEN || url.searchParams.get("token") !== env.ADMIN_TOKEN) return json({ error: "not allowed" }, 403, { "cache-control": "no-store" });
+      const given = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      if (request.method !== "POST" || !env.ADMIN_TOKEN || !same(given, env.ADMIN_TOKEN)) return json({ error: "not allowed" }, 403, { "cache-control": "no-store" });
       try { return json(await collect(env), 200, { "cache-control": "no-store" }); }
       catch (e) { return json({ ok: false, reason: String(e) }, 500, { "cache-control": "no-store" }); }
     }
