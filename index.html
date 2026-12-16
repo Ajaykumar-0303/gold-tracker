@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#a8740a">
 <title>Gold Rate Today in Chennai – Live Tracker</title>
 <meta name="description" content="Live estimated gold rate in Chennai (24K, 22K, 18K per gram and per sovereign), price trend, buying calculator and gold buying guide.">
@@ -28,6 +29,7 @@ h1{font-size:clamp(1.15rem,1rem + 1.2vw,1.6rem);margin:0;line-height:1.25}
 h2{font-size:.95rem;margin:0 0 8px;color:var(--muted);font-weight:600;letter-spacing:.02em}
 .sub{color:var(--muted);font-size:.85rem}
 .chip{font-size:.78rem;padding:3px 10px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+#fresh{border-color:var(--down);color:var(--down);font-size:.9rem}
 .chip.ok{color:var(--up);border-color:var(--up)} .chip.warn{color:var(--down);border-color:var(--down)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;min-width:0}
 .hero .big{font-size:clamp(2rem,1.5rem + 3vw,3rem);font-weight:700;color:var(--gold);line-height:1.1}
@@ -84,6 +86,8 @@ footer{margin-top:8px}
     </div>
     <span class="chip" id="status">loading</span>
   </header>
+
+  <div class="card" id="fresh" hidden role="status"></div>
 
   <div class="cols">
     <section class="card hero" id="hero"></section>
@@ -165,7 +169,7 @@ footer{margin-top:8px}
     <section class="card">
       <h2>Monthly 22K rate (₹ per gram)</h2>
       <div class="scroll"><table id="monthly"></table></div>
-      <p class="note">Month-wise 22K rates listed by BankBazaar (the site does not say whether they are averages or single-day values).</p>
+      <p class="note">Month-wise 22K rates listed by BankBazaar (the site does not say whether they are averages or single-day values). Months it has not listed yet show the average of the days this tracker saved.</p>
     </section>
 
     <section class="card span2">
@@ -256,6 +260,7 @@ footer{margin-top:8px}
     indexSaved();
   }
 
+  var meta=null, spotFromServer=null;
   var spot=null, hist=null, factor=null, fitErr=null, fitN=0, series=[];
 
   // last daily close strictly before a date (Chennai's morning rate follows the previous US close)
@@ -276,9 +281,11 @@ footer{margin-top:8px}
       ratios.push(num(r.g24)/(c.c/OZ*inr));
     });
     // the newest official days matter most: Chennai's premium drifts, so use the last 3 saved days
-    factor=median(ratios.slice(0,3));
-    if(factor){
-      var errs=ratios.map(function(x){ return Math.abs(x/factor-1)*100; });
+    var use=ratios.slice(0,5);
+    factor=median(use);
+    if(factor && use.length>2){
+      // honest error: each day is checked against the median of the OTHER days
+      var errs=use.map(function(x,i){ var rest=use.filter(function(_,j){return j!==i;}); return Math.abs(x/median(rest)-1)*100; });
       fitErr=errs.reduce(function(a,b){return a+b;},0)/errs.length; fitN=errs.length;
     }
   }
@@ -305,8 +312,25 @@ footer{margin-top:8px}
     }
   }
   function latest(){ return series.length?series[series.length-1]:null; }
-  function prevOf(row){ var i=series.indexOf(row); return i>0?series[i-1]:null; }
+  // a saved rate is compared with the previous saved rate (not with an estimate)
+  function prevOf(row){
+    var i=series.indexOf(row);
+    for(var j=i-1;j>=0;j--){ if(row.kind!=="saved"||series[j].kind==="saved") return series[j]; }
+    return null;
+  }
   function tagFor(r){ return r.kind==="saved"?"":(r.kind==="live"?" live":" est"); }
+
+  // warn when the saved official rate is old, or the daily job has been failing
+  function renderFresh(){
+    var b=$("#fresh"); if(!b) return;
+    var last=null; seed.rates.forEach(function(r){ if(num(r.g22)!==null&&(!last||r.date>last)) last=r.date; });
+    var t=istToday(), age=last?Math.round((new Date(t)-new Date(last))/86400000):null;
+    var msg="";
+    if(age===null) msg="No saved official rate found.";
+    else if(age>=2) msg="Latest saved official rate is from "+niceDate(last)+" ("+age+" days ago). Figures for newer days are estimates.";
+    if(meta&&meta.failures>=2&&meta.lastError) msg+=(msg?" ":"")+"The daily rate job has failed "+meta.failures+" times in a row.";
+    b.hidden=!msg; b.textContent=msg;
+  }
 
   function renderStatus(){
     var s=$("#status"), a=$("#asof");
@@ -386,9 +410,14 @@ footer{margin-top:8px}
   }
 
   function renderMonthly(){
-    var m=seed.monthly.slice().sort(function(a,b){return a.ym<b.ym?1:-1;});
+    var m=seed.monthly.slice();
+    // months BankBazaar has not listed yet: average of our own saved days (marked "avg")
+    var have={}; m.forEach(function(r){ have[r.ym]=1; });
+    var acc={}; seed.rates.forEach(function(r){ var ym=r.date.slice(0,7); if(!have[ym]&&num(r.g22)!==null){ (acc[ym]=acc[ym]||[]).push(num(r.g22)); } });
+    Object.keys(acc).forEach(function(ym){ var a=acc[ym]; m.push({ym:ym,g22:Math.round(a.reduce(function(x,y){return x+y;},0)/a.length),own:a.length}); });
+    m.sort(function(a,b){return a.ym<b.ym?1:-1;});
     var t=$("#monthly"); clear(t); var hr=el("tr"); ["Month","22K","Change"].forEach(function(x){hr.appendChild(el("th",null,x));}); t.appendChild(hr);
-    m.forEach(function(r,k){ var tr=el("tr"); tr.appendChild(el("td",null,niceMonth(r.ym))); tr.appendChild(el("td",null,"₹"+fmt(r.g22)));
+    m.forEach(function(r,k){ var tr=el("tr"); var mc=el("td",null,niceMonth(r.ym)); if(r.own) mc.appendChild(el("span","tag","avg of "+r.own+" saved days")); tr.appendChild(mc); tr.appendChild(el("td",null,"₹"+fmt(r.g22)));
       var nx=m[k+1], c=el("td",null,"—"); if(nx){ var d=r.g22-nx.g22; c.textContent=signed(d); c.className=d>0?"up":(d<0?"down":""); } tr.appendChild(c); t.appendChild(tr); });
   }
 
@@ -431,7 +460,7 @@ footer{margin-top:8px}
       last={P:P,C:C,pred:pred};
       var act=C.g22-P.g22; if(Math.abs(t)>=0.3){ n++; if((t>0&&act>0)||(t<0&&act<0)) hit++; }
     }
-    var mae=errs.length?errs.reduce(function(x,y){return x+y;},0)/errs.length:0.5, band=Math.max(mae,0.15);
+    var mae=errs.length?errs.reduce(function(x,y){return x+y;},0)/errs.length:0.5, band=Math.max(mae*1.5,0.2);
     var p22=base.g22*(1+tot/100);
     var fl=el("div"); fl.style.margin="6px 0 2px"; fl.appendChild(el("span",null,"Next official 22K rate: about ")); fl.appendChild(el("b",null,"₹"+fmt(p22)+"/g")); box.appendChild(fl);
     box.appendChild(el("div","note","Likely between ₹"+fmt(p22*(1-band/100))+" and ₹"+fmt(p22*(1+band/100))+" · world gold "+sgn(cw)+"%, USD/INR "+sgn(cf)+"% since the "+niceDate(base.date)+" rate (₹"+fmt(base.g22)+")"));
@@ -464,7 +493,7 @@ footer{margin-top:8px}
     var p=prevOf(hit); if(p) out.appendChild(el("div","note","Change vs "+niceDate(p.date)+": "+signed(hit.g22-p.g22)+" ₹/g"));
   }
 
-  function renderAll(){ buildSeries(); renderStatus(); renderHero(); renderChart(); renderPerGram(); renderTable(); renderMonthly(); renderLookup(); renderFactors(); renderSignal(); renderCalc(); }
+  function renderAll(){ buildSeries(); renderFresh(); renderStatus(); renderHero(); renderChart(); renderPerGram(); renderTable(); renderMonthly(); renderLookup(); renderFactors(); renderSignal(); renderCalc(); }
 
   ["cg","cp","cm","cgst","crate"].forEach(function(id){ $("#"+id).addEventListener("input",renderCalc); $("#"+id).addEventListener("change",renderCalc); });
   $("#ld").addEventListener("change",renderLookup);
@@ -474,10 +503,14 @@ footer{margin-top:8px}
     return getJSON(API+"/spot?currency=INR&unit=gram&compact=1").then(function(d){
       if(!d||num(d.spot_usd_oz)===null||num(d.fx_rate)===null) throw new Error("bad data");
       spot=d; store("gt_spot",d);
-    }).catch(function(){ if(!spot){ var c=load("gt_spot"); if(c){ spot=c; spot.stale=true; } } });
+    }).catch(function(){
+      if(!spot){ var c=load("gt_spot"); if(c){ spot=c; spot.stale=true; } }
+      // world price service down and nothing cached: use the reading the daily job saved
+      if(!spot&&spotFromServer){ spot={spot_usd_oz:spotFromServer.usd_oz,fx_rate:spotFromServer.usd_inr,price_as_of:spotFromServer.at,stale:true}; }
+    });
   }
   function loadSaved(){
-    return getJSON("/api/rates").then(function(d){ if(d&&d.rates){ mergeRates(d.rates); store("gt_saved",d.rates); } })
+    return getJSON("/api/rates").then(function(d){ if(d&&d.rates){ mergeRates(d.rates); store("gt_saved",d.rates); } if(d&&d.meta){ meta=d.meta; spotFromServer=d.meta.spot||null; } })
       .catch(function(){ var c=load("gt_saved"); if(c) mergeRates(c); });
   }
   function loadHist(){
@@ -488,7 +521,9 @@ footer{margin-top:8px}
   }
 
   renderAll();
-  Promise.all([loadSpot(),loadHist(),loadSaved()]).then(function(){ calibrate(); renderAll(); });
+  Promise.all([loadSpot(),loadHist(),loadSaved()]).then(function(){
+    if(!spot&&spotFromServer){ spot={spot_usd_oz:spotFromServer.usd_oz,fx_rate:spotFromServer.usd_inr,price_as_of:spotFromServer.at,stale:true}; }
+    calibrate(); renderAll(); });
   setInterval(function(){ if(document.hidden) return; loadSpot().then(function(){ calibrate(); renderAll(); }); },60000);
 })();
 </script>
