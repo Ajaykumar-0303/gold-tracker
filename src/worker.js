@@ -273,12 +273,34 @@ function json(data, status = 200, extra = {}) {
   });
 }
 
+// Live reading of the two association pages (cached by Cloudflare for 5 minutes), so the page can show them
+// right away instead of waiting for the next scheduled run.
+async function liveAssoc() {
+  const one = async (url, parse) => {
+    try {
+      const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (personal gold tracker)", "Accept": "text/html" }, cf: { cacheTtl: 300, cacheEverything: true }, signal: AbortSignal.timeout(5000) });
+      if (!res.ok) return null;
+      const p = parse(await res.text());
+      if (validate({ ...p })) return null;
+      const v = { g22: p.g22, date: p.pageDate };
+      if (p.g18) v.g18 = p.g18;
+      if (p.silver) v.silver = p.silver;
+      return v;
+    } catch { return null; }
+  };
+  const [cwja, mjdta] = await Promise.all([one(ASSOC_URL, parseAssociation), one(MJDTA_URL, parseMjdta)]);
+  return { cwja, mjdta };
+}
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === "/api/rates") {
-      const [rates, status] = await Promise.all([readRates(env), readStatus(env)]);
-      return json({ rates, meta: { lastOk: status.lastOk || null, lastError: status.lastError || null, failures: status.failures || 0, spot: status.spot || null } });
+      const [rates, status, assoc] = await Promise.all([readRates(env), readStatus(env), liveAssoc()]);
+      // if today's saved row has no association readings yet (saved before they were tracked), fill it in now
+      const today = istToday(), row = rates.find((r) => r.date === today);
+      if (row && !row.by && ctx && ctx.waitUntil) ctx.waitUntil(collect(env).catch(() => {}));
+      return json({ rates, meta: { lastOk: status.lastOk || null, lastError: status.lastError || null, failures: status.failures || 0, spot: status.spot || null, assoc } });
     }
     // Manual run, to check the job works. Send the secret in a header (not in the address, so it never lands in logs or history):
     //   curl -X POST -H "Authorization: Bearer YOUR_ADMIN_TOKEN" <site>/api/run
