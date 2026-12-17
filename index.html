@@ -97,6 +97,12 @@ footer{margin-top:8px}
       <div class="legend"><span><i style="background:var(--gold)"></i>Saved GoodReturns rate</span><span><i style="border:1.5px solid var(--muted)"></i>Estimated</span></div>
     </section>
 
+    <section class="card span2" id="assocCard" hidden>
+      <h2>Chennai association rates</h2>
+      <div class="scroll"><table id="assoc"></table></div>
+      <p class="note" id="assocnote"></p>
+    </section>
+
     <section class="card span2">
       <h2>Today's gold signal (formula-based, not advice)</h2>
       <div class="res" id="sig">Waiting for data.</div>
@@ -304,7 +310,7 @@ footer{margin-top:8px}
       var d=addDays(t,-i), s=saved[d];
       if(s && num(s.g22)!==null){
         var g24=num(s.g24)!==null?num(s.g24):num(s.g22)/K22;
-        series.push({date:d,g24:g24,g22:num(s.g22),g18:num(s.g18)!==null?num(s.g18):g24*K18,kind:"saved"});
+        series.push({date:d,g24:g24,g22:num(s.g22),g18:num(s.g18)!==null?num(s.g18):g24*K18,kind:"saved",by:s.by||null});
       } else {
         var e=(d===t)?live24():est24ForDate(d);
         if(e) series.push({date:d,g24:e,g22:e*K22,g18:e*K18,kind:d===t?"live":"est"});
@@ -359,6 +365,23 @@ footer{margin-top:8px}
       var m=el("div","mini"); m.appendChild(el("b",null,x[1])); m.appendChild(el("span",null,x[0])); g.appendChild(m); });
     h.appendChild(g);
     if(spot){ h.appendChild(el("div","note","Pure gold at the world price: ₹"+fmt(num(spot.xau&&spot.xau.price)||num(spot.spot_usd_oz)/OZ*num(spot.fx_rate))+"/g. Chennai shops charge about "+(factor?((factor-1)*100).toFixed(1):"—")+"% more for import duty and local premium.")); }
+  }
+
+  var ASSOC_ROWS=[["goodreturns","GoodReturns"],["cwja","CWJA"],["mjdta","MJDTA"]];
+  function renderAssoc(){
+    var card=$("#assocCard"), t=$("#assoc"), r=null;
+    (series||[]).forEach(function(x){ if(x&&x.kind==="saved"&&x.by) r=x; });
+    if(!r){ card.hidden=true; return; }
+    card.hidden=false; clear(t);
+    var hd=el("tr"); ["Source","22K /g","18K /g","Silver /g"].forEach(function(h){ hd.appendChild(el("th",null,h)); }); t.appendChild(hd);
+    ASSOC_ROWS.forEach(function(a){
+      var v=r.by[a[0]], tr=el("tr"), td=el("td"); td.innerHTML=a[1]; tr.appendChild(td);
+      tr.appendChild(el("td",null,v&&v.g22?"₹"+fmt(v.g22):"—"));
+      tr.appendChild(el("td",null,v&&v.g18?"₹"+fmt(v.g18):"—"));
+      tr.appendChild(el("td",null,v&&v.silver?"₹"+fmt(v.silver):"—"));
+      t.appendChild(tr);
+    });
+    $("#assocnote").textContent="Saved for "+niceDate(r.date)+". CWJA is the Chennai Wholesale Jewellers Association and MJDTA is the Jewellers and Diamond Traders' Association, Madras. Both are Sowcarpet trade bodies; their rate is a reference price for the wholesale market, not a legal rate. MJDTA does not publish an 18K rate.";
   }
 
   function renderPerGram(){
@@ -493,7 +516,7 @@ footer{margin-top:8px}
     var p=prevOf(hit); if(p) out.appendChild(el("div","note","Change vs "+niceDate(p.date)+": "+signed(hit.g22-p.g22)+" ₹/g"));
   }
 
-  function renderAll(){ buildSeries(); renderFresh(); renderStatus(); renderHero(); renderChart(); renderPerGram(); renderTable(); renderMonthly(); renderLookup(); renderFactors(); renderSignal(); renderCalc(); }
+  function renderAll(){ buildSeries(); renderFresh(); renderStatus(); renderHero(); renderAssoc(); renderChart(); renderPerGram(); renderTable(); renderMonthly(); renderLookup(); renderFactors(); renderSignal(); renderCalc(); }
 
   ["cg","cp","cm","cgst","crate"].forEach(function(id){ $("#"+id).addEventListener("input",renderCalc); $("#"+id).addEventListener("change",renderCalc); });
   $("#ld").addEventListener("change",renderLookup);

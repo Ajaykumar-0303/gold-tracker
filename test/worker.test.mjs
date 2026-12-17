@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { istToday, parseGoodReturns, parseAssociation, validate } from "../src/worker.js";
+import { istToday, parseGoodReturns, parseAssociation, parseMjdta, validate } from "../src/worker.js";
 
 test("istToday rolls over at 18:30 UTC", () => {
   assert.equal(istToday(new Date("2026-12-15T18:29:00Z")), "2026-12-15");
@@ -25,4 +25,20 @@ test("validate rejects nonsense", () => {
   assert.match(validate({ g22: null, g24: null }), /not found/);
   assert.match(validate({ g22: 100, g24: 110 }), /looks wrong/);
   assert.match(validate({ g22: 10000, g24: 12000 }), /ratio/);
+});
+
+test("parseMjdta reads hidden rate spans and the script-written date", () => {
+  const html = `<span id="goldrate_22ct" class="gold_rate"></span>
+    <span class="gold_rate" style="display:none;">11700.00</span>
+    <span id="goldrate_18ct" class="gold_rate"></span>
+    <span class="silver_rate">165.00</span>
+    $('#updatetime').html("17/12/2026 Morning 09:40 AM");`;
+  const p = parseMjdta(html);
+  assert.equal(p.g22, 11700); assert.equal(p.g18, null); assert.equal(p.silver, 165); assert.equal(p.pageDate, "2026-12-17");
+  assert.equal(validate(p), null);
+});
+
+test("parseAssociation reads silver", () => {
+  const p = parseAssociation("<div>1 Gm Gold 22Kt (₹) 11700</div><div>1 Gm Silver (₹) 165</div><div>Update Time : 17-12-2026 09:40:13 am</div>");
+  assert.equal(p.silver, 165);
 });
