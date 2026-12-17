@@ -373,7 +373,7 @@ footer{margin-top:8px}
     (series||[]).forEach(function(x){ if(x&&x.kind==="saved") r=x; });
     var by={};
     if(r&&r.by) Object.keys(r.by).forEach(function(k){ by[k]=r.by[k]; });
-    if(r&&!by.goodreturns&&r.source&&/GoodReturns/.test(r.source)) by.goodreturns={g22:r.g22,g18:r.g18};
+    if(r&&!by.goodreturns&&(!r.source||/GoodReturns/.test(r.source))) by.goodreturns={g22:r.g22,g18:r.g18};
     var date={goodreturns:r&&r.date};
     ["cwja","mjdta"].forEach(function(k){ if(live[k]&&live[k].g22){ by[k]=live[k]; date[k]=live[k].date; } else if(by[k]) date[k]=r&&r.date; });
     if(!Object.keys(by).length){ card.hidden=true; return; }
