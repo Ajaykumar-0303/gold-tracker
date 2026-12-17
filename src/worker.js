@@ -6,7 +6,8 @@
 
 const SOURCE_URL = "https://www.goodreturns.in/gold-rates/chennai.html";
 const XAUS_SPOT = "https://xaus.com/api/v1/spot?currency=INR&unit=gram&compact=1";
-const ASSOC_URL = "https://cwja.org.in/";   // Chennai Wholesale Jewellers Association (backup source)
+const ASSOC_URL = "https://cwja.org.in/";   // Chennai Wholesale Jewellers Association
+const MJDTA_URL = "https://thejewellersassociation.org/";   // Jewellers and Diamond Traders' Association, Madras
 const KEY = "rates";          // one KV value holding all saved days
 const STATUS_KEY = "status";  // last successful save, last error, last world-price snapshot
 const KEEP_DAYS = 400;
@@ -68,10 +69,30 @@ export function parseAssociation(html) {
   const text = toText(html);
   const rate = (k) => { const m = text.match(new RegExp("1\\s*Gm\\s*Gold\\s*" + k + "\\s*Kt\\s*\\(?\\s*₹?\\s*\\)?\\s*([\\d,]{4,7})", "i")); return m ? money(m[1]) : null; };
   const g22 = rate("22"), g18 = rate("18");
+  const sm = text.match(/1\s*Gm\s*Silver\s*\(?\s*₹?\s*\)?\s*([\d,.]{2,8})/i);
+  const silver = sm ? money(sm[1]) : null;
   const d = text.match(/Update Time\s*:\s*(\d{1,2})-(\d{1,2})-(20\d\d)/i);
   const pageDate = d ? `${d[3]}-${pad(+d[2])}-${pad(+d[1])}` : null;
   // the association shows 22K and 18K only; 24K is worked out from 22K (22K is 91.6% pure)
-  return { g24: g22 ? Math.round(g22 / 0.916) : null, g22, g18, pageDate };
+  return { g24: g22 ? Math.round(g22 / 0.916) : null, g22, g18, silver, pageDate };
+}
+
+// The Jewellers and Diamond Traders' Association, Madras (MJDTA). Its page keeps the numbers in hidden
+// spans (<span id="goldrate_22ct"></span><span class="gold_rate" style="display:none;">11700.00</span>)
+// and writes the time from a script: $('#updatetime').html("17/12/2026 Morning 09:40 AM").
+export function parseMjdta(html) {
+  const hidden = (id) => {
+    const i = html.indexOf('id="' + id + '"');
+    if (i < 0) return null;
+    const m = html.slice(i, i + 400).match(/display:\s*none;?"[^>]*>\s*([\d,]+(?:\.\d+)?)\s*</i);
+    return m ? money(m[1]) : null;
+  };
+  const g22 = hidden("goldrate_22ct"), g18 = hidden("goldrate_18ct");
+  const sm = html.match(/class="silver_rate">\s*([\d,]+(?:\.\d+)?)\s*</i);
+  const silver = sm ? money(sm[1]) : null;
+  const d = html.match(/#updatetime'\)\.html\(\s*"(\d{1,2})\/(\d{1,2})\/(20\d\d)/);
+  const pageDate = d ? `${d[3]}-${pad(+d[2])}-${pad(+d[1])}` : null;
+  return { g24: g22 ? Math.round(g22 / 0.916) : null, g22, g18, silver, pageDate };
 }
 
 // Basic sanity checks so a broken page never writes nonsense
@@ -103,23 +124,35 @@ async function readStatus(env) {
   catch { return {}; }
 }
 
-// Try GoodReturns first, then the Chennai Wholesale Jewellers Association.
+// Reads all three sources at the same time. The first good one (GoodReturns, then CWJA, then MJDTA)
+// is the day's main rate; every good reading is also kept in `by` so the page can show them side by side.
 async function getOfficial(today) {
   const tried = [];
   const sources = [
-    ["GoodReturns Chennai", SOURCE_URL, (h) => parseGoodReturns(h, today)],
-    ["Chennai Wholesale Jewellers Association", ASSOC_URL, (h) => parseAssociation(h)],
+    ["GoodReturns Chennai", "goodreturns", SOURCE_URL, (h) => parseGoodReturns(h, today)],
+    ["Chennai Wholesale Jewellers Association", "cwja", ASSOC_URL, (h) => parseAssociation(h)],
+    ["Jewellers and Diamond Traders' Association Madras", "mjdta", MJDTA_URL, (h) => parseMjdta(h)],
   ];
-  for (const [name, url, parse] of sources) {
+  const results = await Promise.all(sources.map(async ([name, key, url, parse]) => {
     try {
       const parsed = parse(await fetchText(url));
       const bad = validate(parsed);
-      if (bad) { tried.push(`${name}: ${bad}`); continue; }
-      if (parsed.pageDate !== today) { tried.push(`${name}: page shows ${parsed.pageDate || "no date"}, not today`); continue; }
-      return { source: name, parsed, tried };
-    } catch (e) { tried.push(`${name}: ${String(e && e.message || e)}`); }
+      if (bad) { tried.push(`${name}: ${bad}`); return null; }
+      if (parsed.pageDate !== today) { tried.push(`${name}: page shows ${parsed.pageDate || "no date"}, not today`); return null; }
+      return { name, key, parsed };
+    } catch (e) { tried.push(`${name}: ${String(e && e.message || e)}`); return null; }
+  }));
+  const good = results.filter(Boolean);
+  if (!good.length) return { source: null, parsed: null, by: {}, tried };
+  const by = {};
+  for (const g of good) {
+    const p = g.parsed, v = { g22: p.g22 };
+    if (g.key === "goodreturns" && p.g24) v.g24 = p.g24;
+    if (p.g18) v.g18 = p.g18;
+    if (p.silver) v.silver = p.silver;
+    by[g.key] = v;
   }
-  return { source: null, parsed: null, tried };
+  return { source: good[0].name, parsed: good[0].parsed, by, tried };
 }
 
 // Saves the row, then reads it back: if another run overwrote the list at the same moment, write again.
@@ -140,7 +173,7 @@ async function saveRow(env, today, build) {
 export async function collect(env, now = new Date()) {
   const today = istToday(now);
   const status = await readStatus(env);
-  const { source, parsed, tried } = await getOfficial(today);
+  const { source, parsed, by, tried } = await getOfficial(today);
   if (!parsed) {
     const reason = tried.join(" | ");
     await env.RATES.put(STATUS_KEY, JSON.stringify({ ...status, lastError: { at: now.toISOString(), reason }, failures: (status.failures || 0) + 1 }));
@@ -156,12 +189,12 @@ export async function collect(env, now = new Date()) {
   } catch {}
 
   const out = await saveRow(env, today, (old) => {
-    const row = { date: today, g24: parsed.g24, g22: parsed.g22, source, savedAt: now.toISOString() };
+    const row = { date: today, g24: parsed.g24, g22: parsed.g22, source, by, savedAt: now.toISOString() };
     if (parsed.g18) row.g18 = parsed.g18;
     if (usd_inr) row.usd_inr = old && old.usd_inr ? old.usd_inr : usd_inr; // keep the first reading of the day
     if (usd_oz) row.usd_oz = old && old.usd_oz ? old.usd_oz : usd_oz;
     if (old && old.g22 !== row.g22) row.note = `revised (was ${old.g22})`;
-    const changed = !old || old.g22 !== row.g22 || old.g24 !== row.g24 || old.g18 !== row.g18;
+    const changed = !old || old.g22 !== row.g22 || old.g24 !== row.g24 || old.g18 !== row.g18 || JSON.stringify(old.by || null) !== JSON.stringify(row.by);
     return { row, changed };
   });
   const next = { ...status, lastOk: { at: now.toISOString(), date: today, source }, failures: 0 };
