@@ -369,19 +369,26 @@ footer{margin-top:8px}
 
   var ASSOC_ROWS=[["goodreturns","GoodReturns"],["cwja","CWJA"],["mjdta","MJDTA"]];
   function renderAssoc(){
-    var card=$("#assocCard"), t=$("#assoc"), r=null;
-    (series||[]).forEach(function(x){ if(x&&x.kind==="saved"&&x.by) r=x; });
-    if(!r){ card.hidden=true; return; }
+    var card=$("#assocCard"), t=$("#assoc"), r=null, live=(meta&&meta.assoc)||{};
+    (series||[]).forEach(function(x){ if(x&&x.kind==="saved") r=x; });
+    var by={};
+    if(r&&r.by) Object.keys(r.by).forEach(function(k){ by[k]=r.by[k]; });
+    if(r&&!by.goodreturns&&r.source&&/GoodReturns/.test(r.source)) by.goodreturns={g22:r.g22,g18:r.g18};
+    var date={goodreturns:r&&r.date};
+    ["cwja","mjdta"].forEach(function(k){ if(live[k]&&live[k].g22){ by[k]=live[k]; date[k]=live[k].date; } else if(by[k]) date[k]=r&&r.date; });
+    if(!Object.keys(by).length){ card.hidden=true; return; }
     card.hidden=false; clear(t);
-    var hd=el("tr"); ["Source","22K /g","18K /g","Silver /g"].forEach(function(h){ hd.appendChild(el("th",null,h)); }); t.appendChild(hd);
+    var hd=el("tr"); ["Source","22K /g","18K /g","Silver /g","Dated"].forEach(function(h){ hd.appendChild(el("th",null,h)); }); t.appendChild(hd);
     ASSOC_ROWS.forEach(function(a){
-      var v=r.by[a[0]], tr=el("tr"), td=el("td"); td.innerHTML=a[1]; tr.appendChild(td);
+      var v=by[a[0]], tr=el("tr");
+      tr.appendChild(el("td",null,a[1]));
       tr.appendChild(el("td",null,v&&v.g22?"₹"+fmt(v.g22):"—"));
       tr.appendChild(el("td",null,v&&v.g18?"₹"+fmt(v.g18):"—"));
       tr.appendChild(el("td",null,v&&v.silver?"₹"+fmt(v.silver):"—"));
+      tr.appendChild(el("td",null,v&&date[a[0]]?niceDate(date[a[0]]).replace(/ 20\d\d$/,""):"—"));
       t.appendChild(tr);
     });
-    $("#assocnote").textContent="Saved for "+niceDate(r.date)+". CWJA is the Chennai Wholesale Jewellers Association and MJDTA is the Jewellers and Diamond Traders' Association, Madras. Both are Sowcarpet trade bodies; their rate is a reference price for the wholesale market, not a legal rate. MJDTA does not publish an 18K rate.";
+    $("#assocnote").textContent="For reference only; they do not change the forecast. CWJA is the Chennai Wholesale Jewellers Association and MJDTA is the Jewellers and Diamond Traders' Association, Madras. Both are Sowcarpet trade bodies; their rate is a reference price for the wholesale market, not a legal rate. MJDTA does not publish an 18K rate.";
   }
 
   function renderPerGram(){
