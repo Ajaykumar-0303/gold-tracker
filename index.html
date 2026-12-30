@@ -430,17 +430,24 @@ footer{margin-top:8px}
     var mark=document.createElementNS(ns,"line"); mark.setAttribute("y1",4); mark.setAttribute("y2",H-2); mark.setAttribute("stroke","currentColor"); mark.setAttribute("stroke-width","1"); mark.style.color="var(--gold)"; mark.setAttribute("visibility","hidden"); svg.appendChild(mark);
     var dot=document.createElementNS(ns,"circle"); dot.setAttribute("r","4.5"); dot.setAttribute("fill","currentColor"); dot.style.color="var(--gold)"; dot.setAttribute("visibility","hidden"); svg.appendChild(dot);
     box.appendChild(svg);
-    var readout=el("p","readout note","Tap or drag on the chart to see the price for a day."); readout.setAttribute("aria-live","polite"); box.appendChild(readout);
-    function pick(ev){
-      var rc=svg.getBoundingClientRect(); if(!rc.width) return;
-      var x=(ev.clientX-rc.left)/rc.width*W, k=Math.round((x-P)/(W-2*P)*(pts.length-1));
-      k=Math.max(0,Math.min(pts.length-1,k)); var r=pts[k], prev=k>0?pts[k-1]:null;
+    var readout=el("p","readout note",""); readout.setAttribute("aria-live","polite"); box.appendChild(readout); var timer=null;
+    function show(k,hint){
+      var r=pts[k], prev=k>0?pts[k-1]:null;
       mark.setAttribute("x1",X(k)); mark.setAttribute("x2",X(k)); mark.setAttribute("visibility","visible");
       dot.setAttribute("cx",X(k)); dot.setAttribute("cy",Y(r.g22)); dot.setAttribute("visibility","visible");
       var ch=prev?r.g22-prev.g22:null;
-      readout.textContent=niceDate(r.date)+": 22K ₹"+fmt(r.g22)+" per gram ("+(r.kind==="saved"?"saved rate":"estimate")+")"+(ch===null?"":", "+(ch>=0?"+":"−")+"₹"+fmt(Math.abs(ch))+" vs the day before");
+      readout.textContent=niceDate(r.date)+": 22K ₹"+fmt(r.g22)+" per gram ("+(r.kind==="saved"?"saved rate":"estimate")+")"+(ch===null?"":", "+(ch>=0?"+":"−")+"₹"+fmt(Math.abs(ch))+" vs the day before")+(hint?" · tap or drag the chart to see other days":"");
     }
+    function pick(ev){
+      var rc=svg.getBoundingClientRect(); if(!rc.width) return;
+      clearTimeout(timer);
+      var x=(ev.clientX-rc.left)/rc.width*W, k=Math.round((x-P)/(W-2*P)*(pts.length-1));
+      show(Math.max(0,Math.min(pts.length-1,k)),false);
+    }
+    function back(){ clearTimeout(timer); timer=setTimeout(function(){ show(pts.length-1,true); },1500); }
+    show(pts.length-1,true);
     svg.addEventListener("pointerdown",function(ev){ try{ svg.setPointerCapture(ev.pointerId); }catch(e){} pick(ev); });
+    svg.addEventListener("pointerup",back); svg.addEventListener("pointercancel",back); svg.addEventListener("pointerleave",back);
     svg.addEventListener("pointermove",function(ev){ if(ev.pointerType==="mouse"||ev.buttons) pick(ev); });
   }
 
