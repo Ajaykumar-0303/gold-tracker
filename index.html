@@ -428,13 +428,13 @@ footer{margin-top:8px}
     T(W-P,8,"high ₹"+fmt(mx),"end"); T(W-P,H-2,"low ₹"+fmt(mn),"end");
     // touch and mouse: tap or drag along the chart to read any day's price (the hover tooltip only works with a mouse)
     var mark=document.createElementNS(ns,"line"); mark.setAttribute("y1",4); mark.setAttribute("y2",H-2); mark.setAttribute("stroke","currentColor"); mark.setAttribute("stroke-width","1"); mark.style.color="var(--gold)"; mark.setAttribute("visibility","hidden"); svg.appendChild(mark);
-    var dot=document.createElementNS(ns,"circle"); dot.setAttribute("r","4.5"); dot.setAttribute("fill","currentColor"); dot.style.color="var(--gold)"; dot.setAttribute("visibility","hidden"); svg.appendChild(dot);
+    mark.setAttribute("x1",0); mark.setAttribute("x2",0); mark.style.transition="transform .14s ease-out"; var dot=document.createElementNS(ns,"circle"); dot.style.transition="transform .14s ease-out"; dot.setAttribute("cx",0); dot.setAttribute("cy",0); dot.setAttribute("r","4.5"); dot.setAttribute("fill","currentColor"); dot.style.color="var(--gold)"; dot.setAttribute("visibility","hidden"); svg.appendChild(dot);
     box.appendChild(svg);
     var readout=el("p","readout note",""); readout.setAttribute("aria-live","polite"); box.appendChild(readout); var timer=null;
     function show(k,hint){
       var r=pts[k], prev=k>0?pts[k-1]:null;
-      mark.setAttribute("x1",X(k)); mark.setAttribute("x2",X(k)); mark.setAttribute("visibility","visible");
-      dot.setAttribute("cx",X(k)); dot.setAttribute("cy",Y(r.g22)); dot.setAttribute("visibility","visible");
+      mark.style.transform="translate("+X(k)+"px,0)"; mark.setAttribute("visibility","visible");
+      dot.style.transform="translate("+X(k)+"px,"+Y(r.g22)+"px)"; dot.setAttribute("visibility","visible");
       var ch=prev?r.g22-prev.g22:null;
       readout.textContent=niceDate(r.date)+": 22K ₹"+fmt(r.g22)+" per gram ("+(r.kind==="saved"?"saved rate":"estimate")+")"+(ch===null?"":", "+(ch>=0?"+":"−")+"₹"+fmt(Math.abs(ch))+" vs the day before")+(hint?" · tap or drag the chart to see other days":"");
     }
@@ -444,10 +444,12 @@ footer{margin-top:8px}
       var x=(ev.clientX-rc.left)/rc.width*W, k=Math.round((x-P)/(W-2*P)*(pts.length-1));
       show(Math.max(0,Math.min(pts.length-1,k)),false);
     }
-    function back(){ clearTimeout(timer); timer=setTimeout(function(){ show(pts.length-1,true); },1500); }
+    function back(){ clearTimeout(timer); show(pts.length-1,true); }
     show(pts.length-1,true);
     svg.addEventListener("pointerdown",function(ev){ try{ svg.setPointerCapture(ev.pointerId); }catch(e){} pick(ev); });
-    svg.addEventListener("pointerup",back); svg.addEventListener("pointercancel",back); svg.addEventListener("pointerleave",back);
+    // mouse: reset the moment it leaves the chart. Touch: keep the reading after you lift your finger, reset when you touch elsewhere or scroll.
+    svg.addEventListener("pointerleave",function(ev){ if(ev.pointerType==="mouse") back(); }); svg.addEventListener("pointercancel",back);
+    document.addEventListener("pointerdown",function(ev){ if(!svg.contains(ev.target)) back(); });
     svg.addEventListener("pointermove",function(ev){ if(ev.pointerType==="mouse"||ev.buttons) pick(ev); });
   }
 
