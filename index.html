@@ -41,6 +41,9 @@ h2{font-size:.95rem;margin:0 0 8px;color:var(--muted);font-weight:600;letter-spa
 .mini b{display:block;font-size:1.05rem}
 .mini span{font-size:.75rem;color:var(--muted)}
 svg{width:100%;height:auto;display:block}
+#chart svg{touch-action:pan-y;cursor:crosshair;-webkit-tap-highlight-color:transparent}
+.readout{min-height:2.6em;margin:8px 0 0;font-size:.92rem}
+.readout b{color:var(--gold)}
 .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 table{width:100%;border-collapse:collapse;font-size:.9rem;min-width:300px}
 th,td{text-align:right;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -423,7 +426,22 @@ footer{margin-top:8px}
     function T(x,y,s,anchor){ var e=document.createElementNS(ns,"text"); e.setAttribute("x",x); e.setAttribute("y",y); e.setAttribute("font-size","9"); e.setAttribute("fill","currentColor"); e.style.color="var(--muted)"; if(anchor) e.setAttribute("text-anchor",anchor); e.textContent=s; svg.appendChild(e); }
     T(P,H+12,niceDate(pts[0].date)); T(W-P,H+12,niceDate(pts[pts.length-1].date),"end");
     T(W-P,8,"high ₹"+fmt(mx),"end"); T(W-P,H-2,"low ₹"+fmt(mn),"end");
+    // touch and mouse: tap or drag along the chart to read any day's price (the hover tooltip only works with a mouse)
+    var mark=document.createElementNS(ns,"line"); mark.setAttribute("y1",4); mark.setAttribute("y2",H-2); mark.setAttribute("stroke","currentColor"); mark.setAttribute("stroke-width","1"); mark.style.color="var(--gold)"; mark.setAttribute("visibility","hidden"); svg.appendChild(mark);
+    var dot=document.createElementNS(ns,"circle"); dot.setAttribute("r","4.5"); dot.setAttribute("fill","currentColor"); dot.style.color="var(--gold)"; dot.setAttribute("visibility","hidden"); svg.appendChild(dot);
     box.appendChild(svg);
+    var readout=el("p","readout note","Tap or drag on the chart to see the price for a day."); readout.setAttribute("aria-live","polite"); box.appendChild(readout);
+    function pick(ev){
+      var rc=svg.getBoundingClientRect(); if(!rc.width) return;
+      var x=(ev.clientX-rc.left)/rc.width*W, k=Math.round((x-P)/(W-2*P)*(pts.length-1));
+      k=Math.max(0,Math.min(pts.length-1,k)); var r=pts[k], prev=k>0?pts[k-1]:null;
+      mark.setAttribute("x1",X(k)); mark.setAttribute("x2",X(k)); mark.setAttribute("visibility","visible");
+      dot.setAttribute("cx",X(k)); dot.setAttribute("cy",Y(r.g22)); dot.setAttribute("visibility","visible");
+      var ch=prev?r.g22-prev.g22:null;
+      readout.textContent=niceDate(r.date)+": 22K ₹"+fmt(r.g22)+" per gram ("+(r.kind==="saved"?"saved rate":"estimate")+")"+(ch===null?"":", "+(ch>=0?"+":"−")+"₹"+fmt(Math.abs(ch))+" vs the day before");
+    }
+    svg.addEventListener("pointerdown",function(ev){ try{ svg.setPointerCapture(ev.pointerId); }catch(e){} pick(ev); });
+    svg.addEventListener("pointermove",function(ev){ if(ev.pointerType==="mouse"||ev.buttons) pick(ev); });
   }
 
   function rowTable(t,list,cols){
